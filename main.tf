@@ -420,20 +420,6 @@ module "ntopng" {
   log_opts      = local.common_log_opts
 }
 
-# Homepage ingress (when K8s is enabled) - points to existing Docker container
-module "homepage_ingress" {
-  count      = var.enable_k8s_cluster ? 1 : 0
-  source     = "./modules/homepage-ingress"
-  depends_on = [module.k3s_cluster]
-
-  providers = {
-    kubernetes = kubernetes.k3s
-  }
-
-  raspberry_pi_hostname = var.raspberry_pi_hostname
-  raspberry_pi_ip       = "192.168.0.134" # Pi's actual IP address
-}
-
 module "docker_volume_backup" {
   source = "./modules/docker-volume-backup"
 

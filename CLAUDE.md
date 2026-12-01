@@ -22,6 +22,9 @@ The platform deploys IoT services (HomeAssistant, Pi-hole, Homepage, OpenSpeedTe
 # Deploy K3s cluster and system hardening
 ansible-playbook -i ansible/inventory.yml ansible/playbooks/k3s-install.yml
 
+# Upgrade K3s only (one Kubernetes minor per run; the playbook refuses a skip)
+ansible-playbook -i ansible/inventory.yml ansible/playbooks/k3s-install.yml --tags k3s-upgrade -e k3s_version=<release>
+
 # Validate infrastructure deployment
 ansible-playbook -i ansible/inventory.yml ansible/playbooks/validate-setup.yml
 
@@ -220,6 +223,8 @@ terraform apply    # Apply only necessary changes
 ## Security Considerations
 
 - All containers run with minimal required capabilities
+- k3s runs with `disable: [traefik]` (`ansible/templates/k3s-config.yaml.j2`): nothing used it, and the bundled
+  version lagged far behind upstream security fixes. Expose a service by its own port, not an Ingress.
 - USB device access is opt-in via `enable_usb_devices` variable
 - Logging rotation configured to prevent disk space issues
 - No hardcoded secrets - all configuration via variables

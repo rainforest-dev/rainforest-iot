@@ -50,7 +50,7 @@
           # mangle FORWARD: after Docker's DNAT, before kube-router's filter
           # FORWARD accept. Only new connections headed into a Docker bridge
           # are checked, so container egress and host-network services are
-          # untouched. cni0 covers k3s: NodePorts and ServiceLB (Traefik 80/443)
+          # untouched. cni0 covers k3s: NodePorts and ServiceLB ports
           # are DNAT'd to pods behind it, and the UFW NodePort allow never sees
           # that traffic. Only kube-system has no NetworkPolicy, but this keeps
           # every namespace confined even when one is added without a policy.
