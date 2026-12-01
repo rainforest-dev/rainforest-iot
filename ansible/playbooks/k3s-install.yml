@@ -129,6 +129,7 @@
         owner: root
         group: root
         mode: '0644'
+      tags: [k3s-config]
       notify:
         - rotate k3s certs
         - restart k3s

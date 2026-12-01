@@ -220,6 +220,8 @@ terraform apply    # Apply only necessary changes
 ## Security Considerations
 
 - All containers run with minimal required capabilities
+- k3s runs with `disable: [traefik]` (`ansible/templates/k3s-config.yaml.j2`): nothing used it, and the bundled
+  version lagged far behind upstream security fixes. Expose a service by its own port, not an Ingress.
 - USB device access is opt-in via `enable_usb_devices` variable
 - Logging rotation configured to prevent disk space issues
 - No hardcoded secrets - all configuration via variables
