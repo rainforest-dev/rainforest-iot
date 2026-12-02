@@ -104,6 +104,12 @@ variable "homeassistant_token" {
   sensitive   = true
 }
 
+variable "textfile_dir" {
+  description = "Host directory of *.prom files (node_exporter textfile format) for Alloy to forward; empty disables"
+  type        = string
+  default     = ""
+}
+
 variable "alloy_version" {
   type    = string
   default = "v1.8.2"

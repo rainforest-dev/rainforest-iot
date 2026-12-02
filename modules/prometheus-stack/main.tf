@@ -500,7 +500,7 @@ resource "helm_release" "prometheus_stack" {
               {
                 # Warning severity, but each means something is broken and silent.
                 receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown\""]
+                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing\""]
               },
             ]
           }
@@ -820,6 +820,30 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "{{ $labels.instance }} unreachable at {{ $labels.site }}"
                     description = "The site collector could not scrape node_exporter on {{ $labels.instance }} for 10 minutes"
+                  }
+                },
+                {
+                  alert = "SiteBackupStale"
+                  expr  = "time() - backup_last_success_timestamp_seconds > 26 * 3600"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No good {{ $labels.backup }} backup at {{ $labels.site }} for over 26 h"
+                    description = "The nightly {{ $labels.backup }} backup at {{ $labels.site }} last succeeded {{ $value | humanizeDuration }} ago"
+                  }
+                },
+                {
+                  alert = "SiteBackupMissing"
+                  expr  = "absent_over_time(backup_last_success_timestamp_seconds{site=\"tainan\", backup=\"ha-rpi4\"}[26h])"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No {{ $labels.backup }} backup metric from {{ $labels.site }} for 26 h"
+                    description = "backup_last_success_timestamp_seconds has not arrived: the pull never succeeded, the .prom file is gone, or the site Alloy cannot read textfile_dir"
                   }
                 },
                 {

@@ -44,4 +44,5 @@ module "site" {
 
   homeassistant_target = var.homeassistant_target
   homeassistant_token  = var.homeassistant_token
+  textfile_dir         = var.textfile_dir
 }
