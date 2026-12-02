@@ -131,7 +131,9 @@ A good run also writes `.metrics/ha_backup_rpi4.prom`. Set `textfile_dir` in
 with the textfile collector (`job="site-textfile"`) and remote-writes it to the Pi 5 Prometheus. The
 `SiteBackupStale` alert (main root, group `remote-sites`) fires when
 `backup_last_success_timestamp_seconds` is more than 26 h old and goes to the phone through the
-`ha-push` route. It catches a failed pull, a stopped DSM task and a broken key alike, without any
+`ha-push` route. `SiteBackupMissing` fires when the metric has not arrived at all for 26 h (a pull
+that never succeeded, a deleted `.prom` file, or Alloy unable to read `textfile_dir`). Together
+they catch a failed pull, a stopped DSM task and a broken key alike, without any
 check from the Mac that would need a Teleport login.
 
 The archive holds `secrets.yaml` and tokens under `.storage`. Leave the backup dir's ACL as it is
