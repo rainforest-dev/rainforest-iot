@@ -159,7 +159,7 @@
         fallback: "{{ states('input_number.closet_dehumidify_start_humidity') | float(0) == 0 }}"
         judged: >
           {% set j = states(states('input_text.closet_dehumidify_judge')) %}
-          {{ j | float if j | is_number else states('sensor.bedroom_humidity') | float(100) }}
+          {{ j | float if j | is_number else 100 }}
         dry_enough: "{{ ran_min >= 60 and judged < 55 }}"
         capped: "{{ ran_min >= 180 or (fallback and ran_min >= 120) }}"
     - condition: template
@@ -206,7 +206,7 @@
       value_template: >
         {% set start = states('input_number.closet_dehumidify_start_humidity') | float(0) %}
         {% set now_h = states(states('input_text.closet_dehumidify_judge')) %}
-        {{ start > 0
+        {{ start >= 65
            and now().timestamp() - state_attr('input_datetime.closet_dehumidify_last_start', 'timestamp') | float(0) > 3600
            and now_h | is_number and now_h | float > start - 5 }}
   actions:

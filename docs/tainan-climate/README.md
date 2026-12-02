@@ -58,7 +58,10 @@ than the room, and the Dyson being unplugged no longer stops them), and
 The max (room or closet) decides when a run starts. Progress, the 55% stop and the cap alert
 are judged on one sensor fixed at the start (`input_text.closet_dehumidify_judge`): the Dyson
 when it is online, else the closet. The closet lags the room air, and the max can switch source
-mid-run, so judging on it would flag working runs as faults.
+mid-run, so judging on it would flag working runs as faults. If the judge sensor drops out
+mid-run, the run is not judged dry and ends at the cap. The no-progress fault only applies
+when the judge itself started at 65% or more: a closet-driven run in a dry room has little
+room left to fall and is not a failure.
 - `closet_dehumidify_handover`: if anyone switches the AC out of dry mode, the automation lets
   go and will not turn it off later.
 
