@@ -6,6 +6,7 @@ locals {
     node_targets     = var.node_targets
     snmp_targets     = var.snmp_targets
     ha_target        = var.homeassistant_target
+    textfile_enabled = var.textfile_dir != ""
   })
 
   unifi_auth_env = var.unifi_api_key != "" ? [
@@ -120,6 +121,15 @@ resource "docker_container" "alloy" {
   volumes {
     volume_name    = docker_volume.alloy_data.name
     container_path = "/var/lib/alloy"
+  }
+
+  dynamic "volumes" {
+    for_each = var.textfile_dir == "" ? [] : [var.textfile_dir]
+    content {
+      host_path      = volumes.value
+      container_path = "/textfile"
+      read_only      = true
+    }
   }
 
   capabilities {

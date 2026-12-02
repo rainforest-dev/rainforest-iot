@@ -108,12 +108,31 @@ grep -qx 'tmp/recorder-backup.db' <<< "$list"
 mv "$f.part" "$f"
 ls -1t ha-*.tar.gz | tail -n +$((KEEP + 1)) | xargs -r rm -f
 echo "$(date '+%F %T') ok $f $(stat -c %s "$f") bytes" >> ha-backup.log
+
+mkdir -p .metrics
+cat > .metrics/ha_backup_rpi4.prom.tmp <<EOF
+# HELP backup_last_success_timestamp_seconds Unix time of the last good backup.
+# TYPE backup_last_success_timestamp_seconds gauge
+backup_last_success_timestamp_seconds{backup="ha-rpi4"} $(date +%s)
+# HELP backup_last_size_bytes Size of the last good backup.
+# TYPE backup_last_size_bytes gauge
+backup_last_size_bytes{backup="ha-rpi4"} $(stat -c %s "$f")
+EOF
+mv .metrics/ha_backup_rpi4.prom.tmp .metrics/ha_backup_rpi4.prom
 ```
 
 Schedule it in DSM: Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script,
 user = the backup dir's owner, daily at 04:00, command `bash ~/bin/ha-backup-pull-rpi4.sh`. Turn on
 "send run details by email" only when the script exits abnormally, so a failed night is reported.
 `ha-backup.log` in the backup dir has one line per good run.
+
+A good run also writes `.metrics/ha_backup_rpi4.prom`. Set `textfile_dir` in
+`sites/tainan/terraform.tfvars` to that directory and apply `sites/tainan`: the site Alloy reads it
+with the textfile collector (`job="site-textfile"`) and remote-writes it to the Pi 5 Prometheus. The
+`SiteBackupStale` alert (main root, group `remote-sites`) fires when
+`backup_last_success_timestamp_seconds` is more than 26 h old and goes to the phone through the
+`ha-push` route. It catches a failed pull, a stopped DSM task and a broken key alike, without any
+check from the Mac that would need a Teleport login.
 
 The archive holds `secrets.yaml` and tokens under `.storage`. Leave the backup dir's ACL as it is
 (owner only); don't chmod it. Only `ha-*.tar.gz` files are rotated, so the dated manual copies stay.

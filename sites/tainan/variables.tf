@@ -94,3 +94,9 @@ variable "homeassistant_token" {
   default     = ""
   sensitive   = true
 }
+
+variable "textfile_dir" {
+  description = "NAS directory the backup jobs write *.prom freshness files to, e.g. <nas-backup-dir>/.metrics; empty skips"
+  type        = string
+  default     = ""
+}
