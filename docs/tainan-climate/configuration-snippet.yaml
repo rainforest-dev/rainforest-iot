@@ -11,7 +11,7 @@ input_boolean:
     icon: mdi:alert-circle
 
 input_number:
-  # Humidity when the current run started; 0 marks a fallback run with no room reading.
+  # Judge sensor's humidity when the run started; 0 marks a fallback run with no reading.
   closet_dehumidify_start_humidity:
     name: 衣櫥除濕起始濕度
     min: 0
@@ -19,6 +19,14 @@ input_number:
     step: 1
     unit_of_measurement: "%"
     mode: box
+
+input_text:
+  # The sensor a run is judged by: the Dyson when it was online at the start, else the
+  # closet. The closet starts runs but lags the room air, so judging progress or the 55%
+  # stop on the max (which can also switch source mid-run) flags working runs as faults.
+  closet_dehumidify_judge:
+    name: 衣櫥除濕判斷感測器
+    max: 100
 
 input_datetime:
   # Run start and end times. Kept here, not read from the marker's last_changed, because HA

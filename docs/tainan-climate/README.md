@@ -52,8 +52,13 @@ than the room, and the Dyson being unplugged no longer stops them), and
   Turns the AC off, sets `input_boolean.closet_dehumidify_fault` (衣櫥除濕故障), and alerts.
   No run starts while the fault is on; turn it off in HA after checking the room.
 - `closet_dehumidify_fault_reset`: clears a fault left on for 24 h.
-- `closet_dehumidify_sensor_offline`: alerts when the closet sensor, or every humidity source,
-  has sent nothing for 2 h.
+- `closet_dehumidify_sensor_offline`: alerts when the Dyson, the closet sensor, or both have
+  sent nothing for 2 h.
+
+The max (room or closet) decides when a run starts. Progress, the 55% stop and the cap alert
+are judged on one sensor fixed at the start (`input_text.closet_dehumidify_judge`): the Dyson
+when it is online, else the closet. The closet lags the room air, and the max can switch source
+mid-run, so judging on it would flag working runs as faults.
 - `closet_dehumidify_handover`: if anyone switches the AC out of dry mode, the automation lets
   go and will not turn it off later.
 
