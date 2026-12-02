@@ -11,7 +11,7 @@ input_boolean:
     icon: mdi:alert-circle
 
 input_number:
-  # Humidity when the current run started; 0 marks a fallback run with no room reading.
+  # Judge sensor's humidity when the run started; 0 marks a fallback run with no reading.
   closet_dehumidify_start_humidity:
     name: 衣櫥除濕起始濕度
     min: 0
@@ -19,6 +19,14 @@ input_number:
     step: 1
     unit_of_measurement: "%"
     mode: box
+
+input_text:
+  # The sensor a run is judged by: the Dyson when it was online at the start, else the
+  # closet. The closet starts runs but lags the room air, so judging progress or the 55%
+  # stop on the max (which can also switch source mid-run) flags working runs as faults.
+  closet_dehumidify_judge:
+    name: 衣櫥除濕判斷感測器
+    max: 100
 
 input_datetime:
   # Run start and end times. Kept here, not read from the marker's last_changed, because HA
@@ -39,18 +47,18 @@ template:
         state: "{{ states('sensor.bedroom_humidity') | float(0) > 70 }}"
         availability: "{{ states('sensor.bedroom_humidity') | is_number }}"
   - sensor:
-      # The wettest of the room's humidity sensors that are online. Max, not mean: mould
-      # grows at the dampest spot. Add a closet sensor to both lists when there is one.
+      # The wettest of the room's humidity sensors that are online: the Dyson and the
+      # SwitchBot inside the closet. Max, not mean: mould grows at the dampest spot.
       - name: Bedroom humidity
         unique_id: tainan_bedroom_humidity
         unit_of_measurement: "%"
         device_class: humidity
         state_class: measurement
         state: >
-          {{ ['sensor.dyson_hp09_humidity']
+          {{ ['sensor.dyson_hp09_humidity', 'sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity']
              | map('states') | select('is_number') | map('float') | max }}
         availability: >
-          {{ ['sensor.dyson_hp09_humidity']
+          {{ ['sensor.dyson_hp09_humidity', 'sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity']
              | map('states') | select('is_number') | list | count > 0 }}
       # Dyson first; the AC's indoor reading (whole degrees) when the Dyson is unplugged.
       - name: Bedroom temperature
@@ -98,9 +106,12 @@ prometheus:
       - sensor.closet_dehumidify_runs_today
       - sensor.dyson_hp09_humidity
       - sensor.dyson_hp09_temperature
+      - sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity
+      - sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_temperature
+      - sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_battery
       - climate.leng_qi_ji
       - sensor.leng_qi_ji_shi_wai_wen_du   # AC outdoor unit; reads high in direct sun
       - input_boolean.closet_dehumidify
       - input_boolean.closet_dehumidify_fault
-    # Add a closet sensor here by name when there is one. No globs: any new integration's
-    # *_humidity or *_temperature would otherwise start flowing to the Pi 5.
+    # Listed by name, no globs: any new integration's *_humidity or *_temperature would
+    # otherwise start flowing to the Pi 5.
