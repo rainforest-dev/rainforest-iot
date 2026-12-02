@@ -247,20 +247,30 @@
 
 - id: closet_dehumidify_sensor_offline
   alias: 衣櫥除濕 感測器離線
-  description: Tell the phone when no room humidity reading has arrived for 2 h (e.g. the Dyson unplugged).
+  description: Tell the phone when a humidity source has sent nothing for 2 h (Dyson unplugged, closet sensor battery or range).
   mode: single
   triggers:
     - trigger: state
       entity_id: sensor.bedroom_humidity
       to: [unavailable, unknown]
       for: { hours: 2 }
+      id: all
+    - trigger: state
+      entity_id: sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity
+      to: [unavailable, unknown]
+      for: { hours: 2 }
+      id: closet
   actions:
     - action: notify.mobile_app_YOUR_PHONE
       data:
         title: 台南衣櫥除濕
         message: >
-          房間濕度已 2 小時沒有讀數（Dyson 可能被拔掉）。
+          {% if trigger.id == 'closet' %}
+          衣櫥溫濕度計已 2 小時沒有讀數（電池或藍牙距離）。除濕暫時只看房間的 Dyson。
+          {% else %}
+          房間和衣櫥都已 2 小時沒有濕度讀數。
           期間只在室外濕度超過 80% 的日子，於 14:00 定時除濕 2 小時。
+          {% endif %}
 
 - id: closet_dehumidify_handover
   alias: 衣櫥除濕 交給手動

@@ -16,7 +16,8 @@ Terraform does not apply the YAML here. Keep these copies in sync with `/config`
 
 | Entity | Notes |
 |---|---|
-| `sensor.dyson_hp09_humidity`, `_temperature` | The only humidity sensor in the room. `state_class: measurement`, so HA keeps hourly long-term statistics indefinitely. |
+| `sensor.dyson_hp09_humidity`, `_temperature` | Room humidity and temperature. `state_class: measurement`, so HA keeps hourly long-term statistics indefinitely. |
+| `sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity`, `_temperature`, `_battery` | SwitchBot Indoor/Outdoor Thermo-Hygrometer inside the closet (BLE, `switchbot` integration, no hub), added 2026-12-02. Received by the Pi 4's own Bluetooth at about -51 dBm. |
 | `climate.leng_qi_ji` | Modes `cool, dry, fan_only, auto, heat, off`. Reports indoor temperature, no humidity, no target humidity: dry mode only takes a temperature. |
 | `switch.leng_qi_ji_gan_zao_fang_mei` (乾燥防霉) | Command `0x17`, a flag stored in the AC: once on, every power-off runs the fan to dry the coil. The integration marks it `unavailable` whenever the AC is off, which is normal. |
 | `sensor.dehumidifier_humidity`, `humidifier.bedroom_dehumidifier` | The LG dehumidifier on the ThinQ account. It is at another house, not here; left out of the automations and of Prometheus. |
@@ -27,7 +28,8 @@ temperature or humidity sensors anyway.
 ## Automations (`automations.yaml`)
 
 They read `sensor.bedroom_humidity`, the highest humidity among the room's sensors that are
-online (only the Dyson today; add a closet sensor to its two lists), and
+online (the Dyson and the closet SwitchBot, so the closet drives runs whenever it is damper
+than the room, and the Dyson being unplugged no longer stops them), and
 `sensor.bedroom_temperature` (Dyson, else the AC's indoor reading). Alerts go to
 `notify.mobile_app_YOUR_PHONE`.
 
@@ -50,7 +52,8 @@ online (only the Dyson today; add a closet sensor to its two lists), and
   Turns the AC off, sets `input_boolean.closet_dehumidify_fault` (衣櫥除濕故障), and alerts.
   No run starts while the fault is on; turn it off in HA after checking the room.
 - `closet_dehumidify_fault_reset`: clears a fault left on for 24 h.
-- `closet_dehumidify_sensor_offline`: alerts when the room has had no humidity reading for 2 h.
+- `closet_dehumidify_sensor_offline`: alerts when the closet sensor, or every humidity source,
+  has sent nothing for 2 h.
 - `closet_dehumidify_handover`: if anyone switches the AC out of dry mode, the automation lets
   go and will not turn it off later.
 
@@ -69,7 +72,7 @@ off the wall, desiccant) before a dehumidifier is worth buying.
 
 ## History in Grafana
 
-HA's `prometheus` integration exports only the entities listed by name in `configuration-snippet.yaml`; add a closet sensor there when there is one. The
+HA's `prometheus` integration exports only the entities listed by name in `configuration-snippet.yaml`, the closet SwitchBot included. The
 NAS Alloy scrapes `/api/prometheus` as `job="homeassistant"` and remote-writes it to the Pi 5
 with `site="tainan"`. Metric names start with `hass_`, for example:
 
