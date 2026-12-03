@@ -1,79 +1,14 @@
 ---
-- name: Configure backup timers on Raspberry Pi
+- name: Configure maintenance timers on Raspberry Pi
   hosts: raspberry_pi
   become: yes
 
-  vars:
-    mac_mini_ip: "192.168.0.126"
-    mac_mini_user: "rainforest"
-    backup_dest: "~/homelab-backups/rpi-k3s"
-    rsync_source: "/var/lib/rancher/k3s/storage/"
+  # The k3s storage rsync timer that used to live here is gone: it copied live Prometheus,
+  # Loki and Grafana files. Grafana's database is now copied consistently every night by the
+  # grafana-db-snapshot CronJob and shipped by docker-volume-backup (Terraform), and Prometheus
+  # and Loki keep only 7 days, so they are not backed up.
 
   tasks:
-    # ── rsync timer ────────────────────────────────────────────────────────────
-
-    - name: Create backup destination directory on Mac Mini
-      become: no
-      shell: |
-        ssh -o StrictHostKeyChecking=accept-new \
-          {{ mac_mini_user }}@{{ mac_mini_ip }} \
-          "mkdir -p {{ backup_dest }}"
-      changed_when: false
-
-    - name: Write rsync backup script
-      copy:
-        dest: /usr/local/bin/rpi-backup-rsync.sh
-        mode: "0755"
-        content: |
-          #!/usr/bin/env bash
-          set -euo pipefail
-          rsync -az --delete \
-            {{ rsync_source }} \
-            {{ mac_mini_user }}@{{ mac_mini_ip }}:{{ backup_dest }}/
-          echo "$(date): rsync backup completed" >> /var/log/homelab-backup.log
-
-    - name: Create rsync systemd service unit
-      copy:
-        dest: /etc/systemd/system/homelab-rsync-backup.service
-        content: |
-          [Unit]
-          Description=RPi K3s storage rsync backup to Mac Mini
-          After=network-online.target
-          Wants=network-online.target
-
-          [Service]
-          Type=oneshot
-          User=root
-          ExecStart=/usr/local/bin/rpi-backup-rsync.sh
-          StandardOutput=journal
-          StandardError=journal
-
-          [Install]
-          WantedBy=multi-user.target
-
-    - name: Create rsync systemd timer unit
-      copy:
-        dest: /etc/systemd/system/homelab-rsync-backup.timer
-        content: |
-          [Unit]
-          Description=RPi K3s rsync backup — every 6 hours
-          Wants=homelab-rsync-backup.service
-
-          [Timer]
-          OnBootSec=10min
-          OnUnitActiveSec=6h
-          Persistent=true
-
-          [Install]
-          WantedBy=timers.target
-
-    - name: Enable and start rsync timer
-      systemd:
-        name: homelab-rsync-backup.timer
-        state: started
-        enabled: yes
-        daemon_reload: yes
-
     # ── CrowdSec hub update timer ──────────────────────────────────────────────
 
     - name: Write CrowdSec hub update script
@@ -134,4 +69,4 @@
 
     - name: Show timer status
       debug:
-        msg: "{{ timers_output.stdout_lines | select('search', 'homelab|crowdsec') | list }}"
+        msg: "{{ timers_output.stdout_lines | select('search', 'crowdsec') | list }}"
