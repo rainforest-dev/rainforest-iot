@@ -54,3 +54,9 @@ variable "log_opts" {
     "max-file" = "3"
   }
 }
+
+variable "grafana_snapshot_dir" {
+  description = "Host directory holding the nightly grafana.db copy (prometheus-stack's grafana_backup_host_dir)"
+  type        = string
+  default     = "/var/lib/homelab-backup/grafana"
+}

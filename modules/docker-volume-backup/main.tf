@@ -112,6 +112,14 @@ resource "docker_container" "backup" {
     read_only      = true
   }
 
+  # Grafana: a consistent copy of grafana.db written at 02:45 UTC by the grafana-db-snapshot
+  # CronJob (modules/prometheus-stack/grafana-backup.tf). Never the live PVC file.
+  volumes {
+    host_path      = var.grafana_snapshot_dir
+    container_path = "/backup/grafana"
+    read_only      = true
+  }
+
   # Music Assistant: /data — library metadata, provider configs, playlists
   volumes {
     volume_name    = "music_assistant_data"

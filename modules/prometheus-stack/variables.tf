@@ -253,3 +253,15 @@ variable "ha_alert_webhook_id" {
   sensitive   = true
   default     = ""
 }
+
+variable "grafana_backup_host_dir" {
+  description = "Directory on the Pi where a nightly consistent copy of grafana.db is written for docker-volume-backup to pick up; empty disables"
+  type        = string
+  default     = "/var/lib/homelab-backup/grafana"
+}
+
+variable "grafana_backup_schedule" {
+  description = "Cron (UTC) for the grafana.db copy; keep it before docker-volume-backup's run"
+  type        = string
+  default     = "45 2 * * *"
+}
