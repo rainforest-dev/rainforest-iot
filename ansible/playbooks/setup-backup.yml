@@ -27,11 +27,16 @@
         - /etc/systemd/system/homelab-rsync-backup.service
         - /usr/local/bin/rpi-backup-rsync.sh
 
-    - name: Create the snapshot directory
+    - name: Create the snapshot directories (root only)
       file:
-        path: "{{ snapshot_dir }}/grafana"
+        path: "{{ item }}"
         state: directory
-        mode: "0755"
+        owner: root
+        group: root
+        mode: "0700"
+      loop:
+        - "{{ snapshot_dir }}"
+        - "{{ snapshot_dir }}/grafana"
 
     - name: Write the Grafana DB snapshot script
       copy:
@@ -40,8 +45,11 @@
         content: |
           #!/usr/bin/env bash
           set -euo pipefail
-          src=$(ls -1 /var/lib/rancher/k3s/storage/*_monitoring_prometheus-grafana/grafana.db | head -n 1)
+          umask 077
           dst={{ snapshot_dir }}/grafana
+          # A failed run removes the old snapshot rather than letting the backup ship it as current.
+          trap 'rm -f "$dst/grafana.db" "$dst/grafana.db.tmp"' ERR
+          src=$(ls -1 /var/lib/rancher/k3s/storage/*_monitoring_prometheus-grafana/grafana.db | head -n 1)
           python3 - "$src" "$dst/grafana.db.tmp" <<'PY'
           import sqlite3, sys
           src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
