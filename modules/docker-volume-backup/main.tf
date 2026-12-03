@@ -119,5 +119,13 @@ resource "docker_container" "backup" {
     read_only      = true
   }
 
+  # Consistent snapshots written on the host by ansible/playbooks/setup-backup.yml
+  # (Grafana's SQLite DB, copied with the SQLite backup API).
+  volumes {
+    host_path      = "/var/backups/homelab"
+    container_path = "/backup/host-snapshots"
+    read_only      = true
+  }
+
   log_opts = var.log_opts
 }

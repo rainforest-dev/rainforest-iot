@@ -4,72 +4,95 @@
   become: yes
 
   vars:
-    mac_mini_ip: "192.168.0.126"
-    mac_mini_user: "rainforest"
-    backup_dest: "~/homelab-backups/rpi-k3s"
-    rsync_source: "/var/lib/rancher/k3s/storage/"
+    snapshot_dir: /var/backups/homelab
 
   tasks:
-    # ── rsync timer ────────────────────────────────────────────────────────────
+    # ── Grafana DB snapshot ────────────────────────────────────────────────────
+    # The nightly docker-volume-backup container (modules/docker-volume-backup)
+    # mounts snapshot_dir and ships it to MinIO with the Docker volumes.
 
-    - name: Create backup destination directory on Mac Mini
-      become: no
-      shell: |
-        ssh -o StrictHostKeyChecking=accept-new \
-          {{ mac_mini_user }}@{{ mac_mini_ip }} \
-          "mkdir -p {{ backup_dest }}"
-      changed_when: false
+    - name: Remove the old k3s storage rsync timer (its Mac target is unreachable)
+      systemd:
+        name: homelab-rsync-backup.timer
+        state: stopped
+        enabled: no
+      failed_when: false
 
-    - name: Write rsync backup script
+    - name: Remove the old rsync units and script
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/homelab-rsync-backup.timer
+        - /etc/systemd/system/homelab-rsync-backup.service
+        - /usr/local/bin/rpi-backup-rsync.sh
+
+    - name: Create the snapshot directories (root only)
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      loop:
+        - "{{ snapshot_dir }}"
+        - "{{ snapshot_dir }}/grafana"
+
+    - name: Write the Grafana DB snapshot script
       copy:
-        dest: /usr/local/bin/rpi-backup-rsync.sh
+        dest: /usr/local/bin/grafana-db-snapshot.sh
         mode: "0755"
         content: |
           #!/usr/bin/env bash
           set -euo pipefail
-          rsync -az --delete \
-            {{ rsync_source }} \
-            {{ mac_mini_user }}@{{ mac_mini_ip }}:{{ backup_dest }}/
-          echo "$(date): rsync backup completed" >> /var/log/homelab-backup.log
+          umask 077
+          dst={{ snapshot_dir }}/grafana
+          # A failed run removes the old snapshot rather than letting the backup ship it as current.
+          trap 'rm -f "$dst/grafana.db" "$dst/grafana.db.tmp"' ERR
+          src=$(ls -1 /var/lib/rancher/k3s/storage/*_monitoring_prometheus-grafana/grafana.db | head -n 1)
+          python3 - "$src" "$dst/grafana.db.tmp" <<'PY'
+          import sqlite3, sys
+          src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+          dst = sqlite3.connect(sys.argv[2])
+          src.backup(dst)
+          dst.close()
+          src.close()
+          PY
+          mv "$dst/grafana.db.tmp" "$dst/grafana.db"
+          echo "$(date): grafana.db snapshot $(stat -c %s "$dst/grafana.db") bytes" >> /var/log/homelab-backup.log
 
-    - name: Create rsync systemd service unit
+    - name: Create the Grafana DB snapshot service
       copy:
-        dest: /etc/systemd/system/homelab-rsync-backup.service
+        dest: /etc/systemd/system/grafana-db-snapshot.service
         content: |
           [Unit]
-          Description=RPi K3s storage rsync backup to Mac Mini
-          After=network-online.target
-          Wants=network-online.target
+          Description=Snapshot Grafana's SQLite DB for the nightly volume backup
 
           [Service]
           Type=oneshot
           User=root
-          ExecStart=/usr/local/bin/rpi-backup-rsync.sh
+          ExecStart=/usr/local/bin/grafana-db-snapshot.sh
           StandardOutput=journal
           StandardError=journal
 
-          [Install]
-          WantedBy=multi-user.target
-
-    - name: Create rsync systemd timer unit
+    - name: Create the Grafana DB snapshot timer
       copy:
-        dest: /etc/systemd/system/homelab-rsync-backup.timer
+        dest: /etc/systemd/system/grafana-db-snapshot.timer
         content: |
           [Unit]
-          Description=RPi K3s rsync backup — every 6 hours
-          Wants=homelab-rsync-backup.service
+          Description=Daily Grafana DB snapshot, before docker-volume-backup (11:00)
+          Wants=grafana-db-snapshot.service
 
           [Timer]
-          OnBootSec=10min
-          OnUnitActiveSec=6h
+          OnCalendar=*-*-* 10:40:00
           Persistent=true
 
           [Install]
           WantedBy=timers.target
 
-    - name: Enable and start rsync timer
+    - name: Enable and start the Grafana DB snapshot timer
       systemd:
-        name: homelab-rsync-backup.timer
+        name: grafana-db-snapshot.timer
         state: started
         enabled: yes
         daemon_reload: yes
@@ -85,6 +108,7 @@
           set -euo pipefail
           docker exec homelab-crowdsec cscli hub update
           docker exec homelab-crowdsec cscli hub upgrade
+          docker kill --signal HUP homelab-crowdsec
           echo "$(date): CrowdSec hub updated" >> /var/log/crowdsec-hub-update.log
 
     - name: Create CrowdSec update systemd service unit
@@ -134,4 +158,4 @@
 
     - name: Show timer status
       debug:
-        msg: "{{ timers_output.stdout_lines | select('search', 'homelab|crowdsec') | list }}"
+        msg: "{{ timers_output.stdout_lines | select('search', 'grafana|crowdsec') | list }}"
