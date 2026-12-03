@@ -20,6 +20,8 @@
           set -euo pipefail
           docker exec homelab-crowdsec cscli hub update
           docker exec homelab-crowdsec cscli hub upgrade
+          # hub upgrade only replaces files; SIGHUP makes CrowdSec reload them
+          docker kill -s HUP homelab-crowdsec
           echo "$(date): CrowdSec hub updated" >> /var/log/crowdsec-hub-update.log
 
     - name: Create CrowdSec update systemd service unit
