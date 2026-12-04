@@ -240,9 +240,30 @@ sleep_podcast:
         number:
           min: 1
           max: 90
+    pick_url:
+      name: Episode MP3 URL (Bambii's pick)
+      description: "Overrides input_text.sleep_podcast_pick; must be on https://m.cdn.firstory.me/"
+      selector:
+        text:
+    pick_title:
+      name: Episode title (Bambii's pick)
+      selector:
+        text:
   sequence:
     - variables:
         prev_volume: "{{ state_attr('media_player.bedroom_2', 'volume_level') }}"
+        bambii_url: >-
+          {% set u = pick_url if pick_url is defined and pick_url else states('input_text.sleep_podcast_pick') %}
+          {{ u if u is string and u.startswith('https://m.cdn.firstory.me/') else '' }}
+        bambii_title: >-
+          {% set t = pick_title if pick_title is defined and pick_title else states('input_text.sleep_podcast_pick_title') %}
+          {{ t if t not in ['', 'unknown', 'unavailable'] else '伴比挑的那集' }}
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.sleep_log_bedtime
+      data:
+        timestamp: "{{ now().timestamp() | int }}"
+      continue_on_error: true
     - action: rest_command.sleep_podcast_feed
       response_variable: feed
     - variables:
@@ -276,6 +297,9 @@ sleep_podcast:
             {% endfor %}
           {% endfor %}
           {{ ns.found[0] if ns.found else '' }}
+    - variables:
+        episode_url: "{{ bambii_url if bambii_url else episode_url }}"
+        episode_title: "{{ bambii_title ~ '（伴比挑的）' if bambii_url else episode_title }}"
     - condition: template
       value_template: "{{ episode_url is string and episode_url.startswith('https://m.cdn.firstory.me/') }}"
     - action: system_log.write
@@ -314,6 +338,14 @@ sleep_podcast:
               data:
                 volume_level: "{{ prev_volume }}"
         - stop: "The episode did not start within 30 seconds"
+    - action: input_text.set_value
+      target:
+        entity_id:
+          - input_text.sleep_podcast_pick
+          - input_text.sleep_podcast_pick_title
+      data:
+        value: ""
+      continue_on_error: true
     - wait_template: "{{ not is_state('media_player.bedroom_2', 'playing') }}"
       timeout:
         minutes: "{{ max_minutes | default(30) | int }}"
@@ -334,6 +366,18 @@ sleep_podcast:
             entity_id: media_player.bedroom_2
           data:
             volume_level: "{{ prev_volume }}"
+
+good_morning:
+  alias: "Good Morning"
+  description: "Log the wake-up time in input_datetime.sleep_log_waketime (the bedtime is logged when Sleep Meditation starts)"
+  icon: mdi:weather-sunny
+  mode: single
+  sequence:
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.sleep_log_waketime
+      data:
+        timestamp: "{{ now().timestamp() | int }}"
 
 wake_alarm:
   alias: "Wake Alarm"

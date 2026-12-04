@@ -16,6 +16,12 @@ input_text:
   leave_reminder_announced:
     name: 該出門提醒已播
     max: 255
+  sleep_podcast_pick:
+    name: Sleep Meditation Pick
+    max: 255
+  sleep_podcast_pick_title:
+    name: Sleep Meditation Pick Title
+    max: 255
 
 input_datetime:
   sleep_podcast_time:
@@ -25,6 +31,14 @@ input_datetime:
   wake_alarm_time:
     name: Wake Alarm Time
     has_date: false
+    has_time: true
+  sleep_log_bedtime:
+    name: Sleep Log Bedtime
+    has_date: true
+    has_time: true
+  sleep_log_waketime:
+    name: Sleep Log Wake Time
+    has_date: true
     has_time: true
 
 rest_command:

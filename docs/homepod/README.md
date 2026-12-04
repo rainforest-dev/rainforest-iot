@@ -71,8 +71,19 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   `start_item` substring match picks the oldest match, which is why the script does not play the
   show through Spotify. The episode title is written to the HA log. The script stops playback after
   `max_minutes` if the episode is still playing, then restores the volume it found.
+  Bambii chooses the episode: its `sleep-meditation` skill (in `~/.hermes/skills/smart-home/`)
+  writes a pick into `input_text.sleep_podcast_pick` / `input_text.sleep_podcast_pick_title`
+  every evening, or passes `pick_url` / `pick_title` when asked in Discord. The script plays a
+  pick when there is one (only `https://m.cdn.firstory.me/` URLs) and clears both helpers once it
+  starts, so the next press without a new pick plays the newest episode again.
+- Sleep log: starting `script.sleep_podcast` stores the time in `input_datetime.sleep_log_bedtime`;
+  `script.good_morning` (Good Morning, Apple Home / Siri) stores `input_datetime.sleep_log_waketime`.
+  Bambii's nightly `sleep-meditation` cron copies the last pair into
+  `~/.hermes/state/sleep-log.csv` on the Mac, since HA's recorder keeps only about 10 days.
 - `automation.sleep_podcast`: runs it at `input_datetime.sleep_podcast_time` (22:45) while
-  `input_boolean.sleep_podcast_enabled` (Sleep Meditation Schedule) is on.
+  `input_boolean.sleep_podcast_enabled` (Sleep Meditation Schedule) is on. Since 2026-12-04 the
+  schedule is off: they press Sleep Meditation in Apple Home (or ask Siri「睡前冥想」) once
+  they are in bed, because a fixed time often found them not in bed yet.
 - `script.wake_alarm(playlist, start_volume=0.05, step=0.015, max_volume=0.35, interval_seconds=30)`
   (Wake Alarm): plays Spotify "Easy Morning" (`spotify:playlist:3MpMZTJI3cgqU50A9kNPv7`) shuffled
   and raises the volume one step every 30 s, reaching 0.35 after 10 minutes. Before each step it
