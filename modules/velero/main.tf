@@ -75,6 +75,16 @@ resource "helm_release" "velero" {
         ]
       }
 
+      # Scraped so Prometheus can alert on a missed backup (VeleroBackupStale,
+      # VeleroBackupFailed). A run that finds the MinIO location Unavailable
+      # ends FailedValidation and Velero does not retry it that day.
+      metrics = {
+        enabled = true
+        serviceMonitor = {
+          enabled = true
+        }
+      }
+
       resources = {
         requests = { cpu = "50m", memory = "64Mi" }
         limits   = { cpu = "500m", memory = "256Mi" }

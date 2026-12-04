@@ -436,7 +436,8 @@ module "docker_volume_backup" {
 module "velero" {
   count      = var.enable_k8s_cluster ? 1 : 0
   source     = "./modules/velero"
-  depends_on = [module.k3s_cluster]
+  # The chart's ServiceMonitor needs the Prometheus Operator CRDs.
+  depends_on = [module.k3s_cluster, module.prometheus_stack]
 
   providers = {
     kubernetes = kubernetes.k3s

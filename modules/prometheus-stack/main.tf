@@ -500,7 +500,7 @@ resource "helm_release" "prometheus_stack" {
               {
                 # Warning severity, but each means something is broken and silent.
                 receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing\""]
+                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupFailed\""]
               },
             ]
           }
@@ -774,6 +774,33 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "systemd unit {{ $labels.name }} failed"
                     description = "{{ $labels.name }} on {{ $labels.instance }} has been in the failed state for 15 minutes"
+                  }
+                },
+                {
+                  # max_over_time keeps the last success visible across a Velero
+                  # restart, which drops the series until the next good backup.
+                  alert = "VeleroBackupStale"
+                  expr  = "time() - max by (schedule) (max_over_time(velero_backup_last_successful_timestamp{schedule!=\"\"}[3d])) > 26 * 3600"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No good Velero backup from {{ $labels.schedule }} for over 26 h"
+                    description = "Last success was {{ $value | humanizeDuration }} ago. Check `velero backup get` and whether the MinIO backup location is Available"
+                  }
+                },
+                {
+                  # FailedValidation covers a backup location that was Unavailable
+                  # (MinIO on the Mac unreachable) when the schedule fired.
+                  alert = "VeleroBackupFailed"
+                  expr  = "increase(velero_backup_failure_total{schedule!=\"\"}[2h]) > 0 or increase(velero_backup_validation_failure_total{schedule!=\"\"}[2h]) > 0 or increase(velero_backup_partial_failure_total{schedule!=\"\"}[2h]) > 0"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Velero backup from {{ $labels.schedule }} failed"
+                    description = "A scheduled Velero backup failed or failed validation and will not be retried until the next run"
                   }
                 },
                 {
