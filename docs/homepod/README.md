@@ -60,9 +60,9 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   while `input_boolean.bedtime_reminder` (睡前提醒) is on. The spoken text is
   `input_text.bedtime_reminder_message`; the script falls back to the old fixed text when the
   helper is empty. Both helpers (and the wake alarm time and switches) are in Bambii's allowlist,
-  and its `home-routines` skill lets either of them change them from Discord. Google Home sees the switch through the exposed `input_boolean` domain and
-  Apple Home through the HomeKit bridge, so either can pause it. A newly created helper starts off, so turn it on once after
-  rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
+  and its `home-routines` skill lets either of them change them from Discord. Google Home (`google_assistant.yaml`) and Apple Home (the HomeKit
+  bridge) both show the switch, so either can pause it. A newly created helper starts off, so
+  turn it on once after rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
   restart.
 
 - `script.sleep_podcast(volume=0.2, title_match="一起愛睏", max_minutes=30)` (Sleep Meditation):
