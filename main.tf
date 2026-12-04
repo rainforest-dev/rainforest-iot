@@ -287,6 +287,7 @@ module "monitoring_integrations" {
   enable_loki_monitoring     = false # Disable until Loki is deployed
   enable_external_monitoring = true
   enable_custom_alerts       = true
+  enable_velero_monitoring   = var.enable_k8s_cluster
 
   # External monitoring targets
   mac_mini_ip     = var.mac_mini_ip

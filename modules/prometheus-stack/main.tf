@@ -500,7 +500,7 @@ resource "helm_release" "prometheus_stack" {
               {
                 # Warning severity, but each means something is broken and silent.
                 receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing\""]
+                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing\""]
               },
             ]
           }
@@ -774,6 +774,30 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "systemd unit {{ $labels.name }} failed"
                     description = "{{ $labels.name }} on {{ $labels.instance }} has been in the failed state for 15 minutes"
+                  }
+                },
+                {
+                  alert = "VeleroBackupStale"
+                  expr  = "time() - velero_backup_last_successful_timestamp{schedule=\"velero-daily-full-backup\"} > 26 * 3600"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No good Velero k3s backup for over 26 h"
+                    description = "velero-daily-full-backup last succeeded {{ $value | humanizeDuration }} ago; Velero does not retry, so check that MinIO on the Mac was reachable at the scheduled time"
+                  }
+                },
+                {
+                  alert = "VeleroBackupMissing"
+                  expr  = "absent_over_time(velero_backup_last_successful_timestamp{schedule=\"velero-daily-full-backup\"}[26h])"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No Velero backup metric for 26 h"
+                    description = "Prometheus is not scraping Velero, or Velero has no successful backup since it started"
                   }
                 },
                 {
