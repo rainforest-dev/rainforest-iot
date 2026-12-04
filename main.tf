@@ -428,10 +428,10 @@ module "docker_volume_backup" {
     docker = docker.raspberry-pi
   }
 
-  # MinIO credentials already used by Velero — reuse same values
-  minio_access_key = var.minio_access_key
-  minio_secret_key = var.minio_secret_key
-  log_opts         = local.common_log_opts
+  # The Garage key Velero uses too
+  s3_access_key = var.backup_s3_access_key
+  s3_secret_key = var.backup_s3_secret_key
+  log_opts      = local.common_log_opts
 }
 
 module "velero" {
@@ -446,9 +446,9 @@ module "velero" {
 
   chart_version = var.velero_chart_version
   # Use LAN IP directly — Tailscale may not be available during disaster recovery
-  # Module default (http://192.168.0.126:9000) is correct; mac_mini_ip is Tailscale
-  minio_access_key = var.minio_access_key
-  minio_secret_key = var.minio_secret_key
+  # The module default (LAN address, port 9002) is correct; mac_mini_ip is Tailscale
+  s3_access_key = var.backup_s3_access_key
+  s3_secret_key = var.backup_s3_secret_key
 }
 
 resource "null_resource" "alloy_pi_config" {

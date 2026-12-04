@@ -4,7 +4,7 @@ resource "kubernetes_namespace" "velero" {
   }
 }
 
-# Velero needs MinIO credentials stored as a Kubernetes Secret
+# Velero needs the S3 credentials stored as a Kubernetes Secret
 resource "kubernetes_secret" "velero_credentials" {
   metadata {
     name      = "velero-s3-credentials"
@@ -14,8 +14,8 @@ resource "kubernetes_secret" "velero_credentials" {
   data = {
     "cloud" = <<-EOT
       [default]
-      aws_access_key_id = ${var.minio_access_key}
-      aws_secret_access_key = ${var.minio_secret_key}
+      aws_access_key_id = ${var.s3_access_key}
+      aws_secret_access_key = ${var.s3_secret_key}
     EOT
   }
 
@@ -50,12 +50,14 @@ resource "helm_release" "velero" {
           {
             name     = "default"
             provider = "aws"
-            bucket   = var.minio_bucket
+            bucket   = var.s3_bucket
             config = {
-              region           = "minio"
+              # Garage rejects any region but its own. No checksumAlgorithm override is
+              # needed: tested 2026-12-04 with Velero 1.18 and this plugin version.
+              region           = var.s3_region
               s3ForcePathStyle = "true"
-              s3Url            = var.minio_endpoint
-              publicUrl        = var.minio_endpoint
+              s3Url            = var.s3_endpoint
+              publicUrl        = var.s3_endpoint
             }
             credential = {
               name = kubernetes_secret.velero_credentials.metadata[0].name
@@ -69,7 +71,7 @@ resource "helm_release" "velero" {
             name     = "default"
             provider = "aws"
             config = {
-              region = "minio"
+              region = var.s3_region
             }
           }
         ]

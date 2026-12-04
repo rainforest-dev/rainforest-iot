@@ -588,15 +588,16 @@ variable "velero_chart_version" {
   default     = "12.0.1"
 }
 
-variable "minio_access_key" {
-  description = "MinIO root user for Velero S3 access"
+# Garage on the Mac Mini replaced MinIO (2026-12). In rainforest-homelab:
+#   terraform output -raw garage_access_key ; terraform output -raw garage_secret_key
+variable "backup_s3_access_key" {
+  description = "Garage key id for Velero and docker-volume-backup (GK...)"
   type        = string
   sensitive   = true
-  default     = "minioadmin"
 }
 
-variable "minio_secret_key" {
-  description = "MinIO root password for Velero S3 access"
+variable "backup_s3_secret_key" {
+  description = "Garage secret key for Velero and docker-volume-backup"
   type        = string
   sensitive   = true
 }
