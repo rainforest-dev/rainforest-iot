@@ -104,16 +104,16 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
   `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
   2026-12-04; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
-  reads `google_assistant.yaml` on the Pi (`exposed_domains` media_player and input_boolean, so
-  the Schedule booleans show up on their own). Google Home turns scripts into scenes, which get no
-  tile in the app, so Google gets switches instead: `input_boolean.sleep_meditation` (Sleep
-  Meditation, 睡前冥想) and `input_boolean.good_morning` (Good Morning, 早安, 起床), with the two
-  scripts set to `expose: false` so voice commands do not match twice. Automations in
-  `automations.yaml` tie them together: Sleep Meditation on starts `script.sleep_podcast`, off
-  stops the HomePod (the script then restores the volume), and the switch mirrors the script so it
-  also shows on when started from Apple Home; Good Morning runs `script.good_morning` and turns
-  itself off. Only these entries of `google-assistant-snippet.yaml` were merged, on 2026-12-04;
-  Wake Alarm is not. Run `google_assistant.reload` and `google_assistant.request_sync` after
+  reads `google_assistant.yaml` on the Pi; `google-assistant-snippet.yaml` is a copy of it
+  without the `service_account` include. Since 2026-12-04 it uses `expose_by_default: false` and
+  lists every exposed entity with a room, because exposing whole domains put a dozen offline
+  media players (old Macs, TVs, AirPlay duplicates) into Google Home. Google Home turns scripts
+  into scenes, which get no tile in the app, so Sleep Meditation and Good Morning reach Google as
+  the switches `input_boolean.sleep_meditation` and `input_boolean.good_morning`. Automations in
+  `automations.yaml` tie them to the scripts: Sleep Meditation on starts `script.sleep_podcast`,
+  off stops the HomePod (the script then restores the volume), and the switch mirrors the script
+  so it also shows on when started from Apple Home; Good Morning runs `script.good_morning` and
+  turns itself off. Run `google_assistant.reload` and `google_assistant.request_sync` after
   editing it.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
   adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a

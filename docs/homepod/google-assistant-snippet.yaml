@@ -1,32 +1,47 @@
+project_id: rainforest-homelab
+report_state: true
+expose_by_default: false
 entity_config:
-  script.sleep_podcast:
-    expose: false
-  input_boolean.sleep_podcast_enabled:
-    name: Sleep Meditation Schedule
-    aliases:
-      - 睡前冥想排程
-    room: Bedroom
-  script.wake_alarm:
-    name: Wake Alarm
-    aliases:
-      - 起床鬧鐘
+  media_player.bedroom:
+    name: Bedroom Speaker
     expose: true
     room: Bedroom
-  input_boolean.wake_alarm_enabled:
-    name: Wake Alarm Schedule
-    aliases:
-      - 起床鬧鐘排程
+  media_player.lg_cinebeam_q_2:
+    name: LG CineBeam Q
+    expose: true
     room: Bedroom
-  script.good_morning:
-    expose: false
+  media_player.sti6140d360:
+    name: TV
+    expose: true
+    room: Living Room
+  input_boolean.bambii_music:
+    name: Bambii Music
+    expose: true
+    room: Bedroom
+  input_boolean.bedtime_reminder:
+    name: 睡前提醒
+    expose: true
+    room: Bedroom
   input_boolean.sleep_meditation:
     name: Sleep Meditation
     aliases:
       - 睡前冥想
+    expose: true
     room: Bedroom
   input_boolean.good_morning:
     name: Good Morning
     aliases:
       - 早安
       - 起床
+    expose: true
+    room: Bedroom
+  input_boolean.wake_alarm_enabled:
+    name: Wake Alarm Schedule
+    aliases:
+      - 起床鬧鐘排程
+    expose: true
+    room: Bedroom
+  input_boolean.wake_alarm_weekdays_only:
+    name: Wake Alarm Weekdays Only
+    expose: true
     room: Bedroom
