@@ -249,6 +249,13 @@ sleep_podcast:
       name: Episode title (Bambii's pick)
       selector:
         text:
+    light_minutes:
+      name: Night light minutes (0 = no light)
+      default: 15
+      selector:
+        number:
+          min: 0
+          max: 60
   sequence:
     - variables:
         prev_volume: "{{ state_attr('media_player.bedroom_2', 'volume_level') }}"
@@ -264,6 +271,17 @@ sleep_podcast:
       data:
         timestamp: "{{ now().timestamp() | int }}"
       continue_on_error: true
+    - if:
+        - condition: template
+          value_template: "{{ light_minutes | default(15) | int > 0 }}"
+      then:
+        - action: script.turn_on
+          target:
+            entity_id: script.sleep_nightlight
+          data:
+            variables:
+              light_minutes: "{{ light_minutes | default(15) | int }}"
+          continue_on_error: true
     - action: rest_command.sleep_podcast_feed
       response_variable: feed
     - variables:
@@ -366,6 +384,70 @@ sleep_podcast:
             entity_id: media_player.bedroom_2
           data:
             volume_level: "{{ prev_volume }}"
+
+sleep_nightlight:
+  alias: "Sleep Night Light"
+  description: "Turn the Bedroom Hue group on at a dim 2200 K, fade it minute by minute to a deep amber at 2%, then switch it off; stops as soon as someone turns the light off or changes its brightness"
+  icon: mdi:weather-night
+  mode: restart
+  fields:
+    light_minutes:
+      name: Fade minutes
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 60
+  sequence:
+    - variables:
+        light: light.bedroom_bedroom
+        steps: "{{ [light_minutes | default(15) | int, 1] | max }}"
+        start_xy: [0.5054, 0.4152]
+        end_xy: [0.5961, 0.3649]
+        start_pct: 25
+        end_pct: 2
+    - action: light.turn_on
+      target:
+        entity_id: "{{ light }}"
+      data:
+        color_temp_kelvin: 2200
+        brightness_pct: "{{ start_pct }}"
+        transition: 2
+    - repeat:
+        count: "{{ steps + 1 }}"
+        sequence:
+          - variables:
+              prev_t: "{{ (repeat.index - 1) / steps }}"
+              t: "{{ [repeat.index / steps, 1] | min }}"
+              want_bri: "{{ ((start_pct + (end_pct - start_pct) * prev_t) * 2.55) | round(0) }}"
+          - delay:
+              seconds: 60
+          # The Hue bridge rewrites colour (near-white xy comes back as color_temp), so a hand change is detected by on/off and brightness only.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not is_state(light, 'on')
+                     or (state_attr(light, 'brightness') | int(-100) - want_bri) | abs > 13 }}
+            then:
+              - stop: "The light was turned off or changed by hand"
+          - if:
+              - condition: template
+                value_template: "{{ repeat.index <= steps }}"
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: "{{ light }}"
+                data:
+                  xy_color: >-
+                    {{ [(start_xy[0] + (end_xy[0] - start_xy[0]) * t) | round(4),
+                        (start_xy[1] + (end_xy[1] - start_xy[1]) * t) | round(4)] }}
+                  brightness_pct: "{{ (start_pct + (end_pct - start_pct) * t) | round(0) | int }}"
+                  transition: 50
+    - action: light.turn_off
+      target:
+        entity_id: "{{ light }}"
+      data:
+        transition: 60
 
 good_morning:
   alias: "Good Morning"

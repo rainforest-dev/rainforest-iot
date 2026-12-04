@@ -22,7 +22,7 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 | MA plugin `Spotify Connect` | backend Spotify Soloist, player `Bedroom` | Shows the HomePod as `Bedroom \| Music Assistant` in Spotify apps on the LAN. go-librespot connects but this account gets no audio on it. |
 | MA provider `Spotify` | playback backend Spotify Soloist | Needed for `script.bambii_music_on`. librespot fails every track with `error audio key 0 1` on this account. Soloist needs a Premium API key from developer.spotify.com/dashboard/soloist and one pairing from a Spotify app on the LAN. |
 | HA image | `2026.10.4` (was 2026.3.3) | Waze needs pywaze ≥ 1.2.4; 2026.3.3 ships 1.1.1, which Waze answers with 403 since 2026-10. |
-| HA HomeKit bridge | `input_boolean.bambii_music` and `input_boolean.bedtime_reminder` in `include_entities` | Apple Home shows each as a switch. Bambii Music turning on runs `script.bambii_music_on`; 睡前提醒 off skips the 22:30 reminder. Changed through the bridge's options flow, which also dropped `switch.dehumidifier_power`: the entity no longer exists. |
+| HA HomeKit bridge | `input_boolean.bambii_music`, `input_boolean.bedtime_reminder`, `script.sleep_podcast` and `script.good_morning` in `include_entities` | Apple Home shows each as a switch. Bambii Music turning on runs `script.bambii_music_on`; 睡前提醒 off skips the 22:30 reminder. Changed through the bridge's options flow, which also dropped `switch.dehumidifier_power`: the entity no longer exists. |
 | HA Waze Travel Time | `Home → 台北車站`, origin `zone.home`, region `eu` | Placeholder entry; it exists so `waze_travel_time.get_travel_times` is registered. That action takes free-text destinations such as a calendar event's location. |
 | HA calendars | Remote Calendar (an iCal URL) | No Google Cloud project needed. Use the calendar's *secret* iCal address; the public one answers 404 unless the calendar is public. The URL is a read credential, so it lives only in the integration, never in git. |
 | HA `http` | trusted proxies the LAN `/24` in Settings → System → Network | Imported from YAML by 2026.8+, then narrowed from the RFC1918 ranges. Requests reach HA from the Mac (cloudflared) and directly from k3s pods, which send no forwarded headers. The setting lives only in `.storage/http`: after restoring the volume from an older backup, re-enter it there or the tunnel answers 400. |
@@ -76,6 +76,14 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   every evening, or passes `pick_url` / `pick_title` when asked in Discord. The script plays a
   pick when there is one (only `https://m.cdn.firstory.me/` URLs) and clears both helpers once it
   starts, so the next press without a new pick plays the newest episode again.
+  `light_minutes` (default 15, 0 = no light) starts `script.sleep_nightlight` alongside, without
+  waiting for it.
+- `script.sleep_nightlight(light_minutes=15)` (Sleep Night Light): turns the Bedroom Hue group
+  (`light.bedroom_bedroom`) on at 2200 K and 25%, then once a minute fades it toward deep amber
+  (xy 0.596, 0.365, about rgb 255,80,0) and 2%, and finally switches it off over 60 s. Before each
+  step it checks that the light is still on and at the brightness it set (±5%); if someone turned
+  it off or changed it, the script stops and leaves the light alone. The Hue bridge reports
+  near-white xy back as `color_temp`, so colour changes alone are not detected.
 - Sleep log: starting `script.sleep_podcast` stores the time in `input_datetime.sleep_log_bedtime`;
   `script.good_morning` (Good Morning, Apple Home / Siri) stores `input_datetime.sleep_log_waketime`.
   Bambii's nightly `sleep-meditation` cron copies the last pair into
@@ -93,8 +101,9 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   `input_boolean.wake_alarm_enabled` (Wake Alarm Schedule) is on, Monday to Friday only while
   `input_boolean.wake_alarm_weekdays_only` is on.
 - Names are English because Siri listens in one language and the iPhones use English. Apple Home
-  gets four switches through the HomeKit bridge's `include_entities` (options flow, UI only):
-  Sleep Meditation and Wake Alarm (the scripts, run now) and the two Schedule booleans. Google Home
+  gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
+  `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
+  2026-12-04; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
   gets the same four through `google-assistant-snippet.yaml`, merged into
   `google_assistant.yaml`, with Chinese aliases (睡前冥想, 起床鬧鐘); run
   `google_assistant.request_sync` afterwards.
