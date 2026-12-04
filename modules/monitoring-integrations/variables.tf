@@ -12,6 +12,18 @@ variable "enable_loki_monitoring" {
   default     = true
 }
 
+variable "enable_velero_monitoring" {
+  description = "Create a ServiceMonitor for Velero's metrics (feeds the VeleroBackup* alerts)"
+  type        = bool
+  default     = false
+}
+
+variable "velero_namespace" {
+  description = "Namespace Velero runs in"
+  type        = string
+  default     = "velero"
+}
+
 variable "enable_external_monitoring" {
   description = "Enable monitoring of external services (Mac Mini, Pi-hole)"
   type        = bool
