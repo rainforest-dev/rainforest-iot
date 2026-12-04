@@ -105,9 +105,16 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
   2026-12-04; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
   reads `google_assistant.yaml` on the Pi (`exposed_domains` media_player and input_boolean, so
-  the Schedule booleans show up on their own). Of `google-assistant-snippet.yaml`, only
-  Sleep Meditation (睡前冥想) and Good Morning (早安, 起床) were merged, on 2026-12-04; Wake Alarm
-  is not. Run `google_assistant.reload` and `google_assistant.request_sync` after editing it.
+  the Schedule booleans show up on their own). Google Home turns scripts into scenes, which get no
+  tile in the app, so Google gets switches instead: `input_boolean.sleep_meditation` (Sleep
+  Meditation, 睡前冥想) and `input_boolean.good_morning` (Good Morning, 早安, 起床), with the two
+  scripts set to `expose: false` so voice commands do not match twice. Automations in
+  `automations.yaml` tie them together: Sleep Meditation on starts `script.sleep_podcast`, off
+  stops the HomePod (the script then restores the volume), and the switch mirrors the script so it
+  also shows on when started from Apple Home; Good Morning runs `script.good_morning` and turns
+  itself off. Only these entries of `google-assistant-snippet.yaml` were merged, on 2026-12-04;
+  Wake Alarm is not. Run `google_assistant.reload` and `google_assistant.request_sync` after
+  editing it.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
   adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a
   reload of input booleans, input datetimes, REST commands, scripts and automations, plus a

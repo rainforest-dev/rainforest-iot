@@ -5,6 +5,12 @@ input_boolean:
   sleep_podcast_enabled:
     name: Sleep Meditation Schedule
     icon: mdi:meditation
+  sleep_meditation:
+    name: Sleep Meditation
+    icon: mdi:meditation
+  good_morning:
+    name: Good Morning
+    icon: mdi:weather-sunny
   wake_alarm_enabled:
     name: Wake Alarm Schedule
     icon: mdi:alarm

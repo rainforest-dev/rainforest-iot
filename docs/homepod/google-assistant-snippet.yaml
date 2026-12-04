@@ -1,10 +1,6 @@
 entity_config:
   script.sleep_podcast:
-    name: Sleep Meditation
-    aliases:
-      - 睡前冥想
-    expose: true
-    room: Bedroom
+    expose: false
   input_boolean.sleep_podcast_enabled:
     name: Sleep Meditation Schedule
     aliases:
@@ -22,9 +18,15 @@ entity_config:
       - 起床鬧鐘排程
     room: Bedroom
   script.good_morning:
+    expose: false
+  input_boolean.sleep_meditation:
+    name: Sleep Meditation
+    aliases:
+      - 睡前冥想
+    room: Bedroom
+  input_boolean.good_morning:
     name: Good Morning
     aliases:
       - 早安
       - 起床
-    expose: true
     room: Bedroom
