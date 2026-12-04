@@ -785,7 +785,7 @@ resource "helm_release" "prometheus_stack" {
                   }
                   annotations = {
                     summary     = "No good Velero k3s backup for over 26 h"
-                    description = "velero-daily-full-backup last succeeded {{ $value | humanizeDuration }} ago; Velero does not retry, so check that MinIO on the Mac was reachable at the scheduled time"
+                    description = "velero-daily-full-backup last succeeded {{ $value | humanizeDuration }} ago; Velero does not retry, so check that Garage on the Mac was reachable at the scheduled time"
                   }
                 },
                 {

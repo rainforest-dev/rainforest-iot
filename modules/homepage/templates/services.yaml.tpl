@@ -21,11 +21,6 @@
         description: "S3-Compatible Object Storage"
         icon: minio.png
         # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
-    - MinIO S3 API:
-        href: https://s3.rainforest.tools/
-        description: "S3 API Endpoint"
-        icon: minio.png
-        # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
     - Library:
         href: https://library.rainforest.tools/
         description: "Books, Notebooks & Reading Room"
