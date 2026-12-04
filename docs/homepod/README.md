@@ -104,9 +104,10 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
   `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
   2026-12-04; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
-  gets the same four through `google-assistant-snippet.yaml`, merged into
-  `google_assistant.yaml`, with Chinese aliases (睡前冥想, 起床鬧鐘); run
-  `google_assistant.request_sync` afterwards.
+  reads `google_assistant.yaml` on the Pi (`exposed_domains` media_player and input_boolean, so
+  the Schedule booleans show up on their own). Of `google-assistant-snippet.yaml`, only
+  Sleep Meditation (睡前冥想) and Good Morning (早安, 起床) were merged, on 2026-12-04; Wake Alarm
+  is not. Run `google_assistant.reload` and `google_assistant.request_sync` after editing it.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
   adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a
   reload of input booleans, input datetimes, REST commands, scripts and automations, plus a

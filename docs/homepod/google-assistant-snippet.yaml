@@ -21,3 +21,10 @@ entity_config:
     aliases:
       - 起床鬧鐘排程
     room: Bedroom
+  script.good_morning:
+    name: Good Morning
+    aliases:
+      - 早安
+      - 起床
+    expose: true
+    room: Bedroom
