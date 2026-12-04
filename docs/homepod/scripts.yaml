@@ -179,7 +179,7 @@ leave_reminder_check:
 
 bedtime_reminder:
   alias: "睡前提醒"
-  description: "Announce the start of the no-blue-light half hour on the Bedroom HomePod"
+  description: "Announce input_text.bedtime_reminder_message (the no-blue-light reminder) on the Bedroom HomePod"
   icon: mdi:book-open-page-variant
   mode: single
   fields:
@@ -198,7 +198,9 @@ bedtime_reminder:
           max: 100
   sequence:
     - variables:
-        message: "十點半了，進入無藍光時間。放下手機，一起念小說吧，十一點睡覺。"
+        message: >-
+          {% set m = states('input_text.bedtime_reminder_message') %}
+          {{ m if m not in ['', 'unknown', 'unavailable'] else '十點半了，進入無藍光時間。放下手機，一起念小說吧，十一點睡覺。' }}
     - if:
         - condition: template
           value_template: "{{ dry_run | default(false) }}"

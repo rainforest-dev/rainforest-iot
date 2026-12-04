@@ -56,10 +56,12 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 - `automation.ban_ban_yin_le_mei_ri_pai_cheng`: disabled daily schedule for Bambii's music.
 - `script.bedtime_reminder(dry_run, volume=30)`: announces 「十點半了，進入無藍光時間。放下手機，一起念小說吧，十一點睡覺。」
   through `script.homepod_announce`. `dry_run: true` writes it to the HA log as `DRY RUN:`.
-- `automation.shui_qian_ti_xing_22_30`: runs it at 22:30 while `input_boolean.bedtime_reminder`
-  (睡前提醒) is on. Google Home sees the switch through the exposed `input_boolean` domain and
-  Apple Home through the HomeKit bridge, so either can pause it. To change the time, edit both
-  the trigger and the message. A newly created helper starts off, so turn it on once after
+- `automation.shui_qian_ti_xing_22_30`: runs it at `input_datetime.bedtime_reminder_time` (22:30)
+  while `input_boolean.bedtime_reminder` (睡前提醒) is on. The spoken text is
+  `input_text.bedtime_reminder_message`; the script falls back to the old fixed text when the
+  helper is empty. Both helpers (and the wake alarm time and switches) are in Bambii's allowlist,
+  and its `home-routines` skill lets either of them change them from Discord. Google Home sees the switch through the exposed `input_boolean` domain and
+  Apple Home through the HomeKit bridge, so either can pause it. A newly created helper starts off, so turn it on once after
   rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
   restart.
 
