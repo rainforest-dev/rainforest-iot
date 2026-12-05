@@ -259,10 +259,12 @@ variable "prometheus_chart_version" {
   default = "87.19.0"
 }
 
-variable "loki_chart_version" {
-  description = "Version of loki-stack Helm chart"
+variable "loki_helm_chart_version" {
+  # Renamed from loki_chart_version when loki-stack was replaced (2026-12), so an old
+  # tfvars entry holding a loki-stack version cannot be fed to the loki chart.
+  description = "Version of Grafana's loki Helm chart (monolithic mode)"
   type        = string
-  default     = "6.40.0"
+  default     = "7.7.0"
 }
 
 # Monitoring Service Ports (NodePort)
@@ -311,12 +313,6 @@ variable "loki_enabled" {
 
 variable "tempo_enabled" {
   description = "Enable Tempo for OTLP traces (n8n via Alloy on the Mac)"
-  type        = bool
-  default     = true
-}
-
-variable "promtail_enabled" {
-  description = "Enable Promtail log collection"
   type        = bool
   default     = true
 }
@@ -452,11 +448,12 @@ variable "monitoring_resource_limits" {
     loki_storage_size   = string
     loki_retention      = string
 
-    # Promtail settings
-    promtail_cpu_request    = string
-    promtail_cpu_limit      = string
-    promtail_memory_request = string
-    promtail_memory_limit   = string
+    # Promtail was removed in 2026-12 (Alloy collects Pi logs). These stay
+    # optional so an older terraform.tfvars that still sets them keeps working.
+    promtail_cpu_request    = optional(string)
+    promtail_cpu_limit      = optional(string)
+    promtail_memory_request = optional(string)
+    promtail_memory_limit   = optional(string)
   })
   default = {
     # Prometheus settings
@@ -483,17 +480,11 @@ variable "monitoring_resource_limits" {
 
     # Loki settings
     loki_cpu_request    = "100m"
-    loki_cpu_limit      = "300m"
-    loki_memory_request = "128Mi"
-    loki_memory_limit   = "512Mi"
+    loki_cpu_limit      = "500m"
+    loki_memory_request = "256Mi"
+    loki_memory_limit   = "768Mi"
     loki_storage_size   = "10Gi"
     loki_retention      = "168h"
-
-    # Promtail settings
-    promtail_cpu_request    = "50m"
-    promtail_cpu_limit      = "100m"
-    promtail_memory_request = "64Mi"
-    promtail_memory_limit   = "128Mi"
   }
 }
 

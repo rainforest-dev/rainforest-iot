@@ -28,3 +28,9 @@ variable "log_opts" {
     "max-file" = "3"
   }
 }
+
+variable "config_hash" {
+  description = "Hash of alloy.river; a change replaces the container so Alloy loads the new config"
+  type        = string
+  default     = ""
+}

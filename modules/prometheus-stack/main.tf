@@ -404,7 +404,7 @@ resource "helm_release" "prometheus_stack" {
           {
             name      = "Loki"
             type      = "loki"
-            url       = "http://loki:3100"
+            url       = "http://loki-logs:3100" # Service of the loki-logs release (modules/loki)
             access    = "proxy"
             isDefault = false
           }

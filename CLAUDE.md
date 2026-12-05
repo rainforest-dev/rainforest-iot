@@ -96,7 +96,7 @@ docker run --rm -v homeassistant_configuration:/source -v $(pwd):/backup alpine 
 **Layer 2 (Terraform)**:
 - `main.tf`: Orchestrates Docker services + K8s monitoring with dependencies
 - `modules/prometheus-stack/`: Production monitoring stack with CRD management
-- `modules/loki-stack/`: Centralized logging with Promtail
+- `modules/loki/`: Loki 3 (Grafana `loki` chart, monolithic); Alloy on the Pi ships Docker and pod logs (Promtail removed 2026-12)
 - `modules/monitoring-integrations/`: ServiceMonitors after CRD availability
 - `modules/<service>/`: Docker service modules (homeassistant, pi-hole, etc.)
 
@@ -151,7 +151,7 @@ Edit `terraform.tfvars` for all deployments:
 | Prometheus | 30090 | Metrics collection and queries |
 | Grafana | 30080 | Dashboards and visualization |
 | AlertManager | 30093 | Alert management and routing |
-| Loki | 30100 | Log aggregation (internal) |
+| Loki (gateway) | 30100 | Log push and queries from outside the cluster |
 | Tempo (OTLP/HTTP) | 30418 | Trace ingest from Alloy on the Mac (LAN, unauthenticated) |
 | node_exporter (Tainan Pi 4) | 9100 | Scraped by Alloy on the NAS; IoT VLAN address, unauthenticated |
 

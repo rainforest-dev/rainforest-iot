@@ -16,6 +16,14 @@ resource "docker_container" "alloy" {
 
   restart = "unless-stopped"
 
+  # Alloy reads its config only at start. The config file is uploaded by
+  # null_resource.alloy_pi_config in the root module, so its hash is a label here:
+  # a new config replaces the container and Alloy starts with it.
+  labels {
+    label = "homelab.config-hash"
+    value = var.config_hash
+  }
+
   command = [
     "run",
     "--server.http.listen-addr=0.0.0.0:12345",
