@@ -943,6 +943,61 @@ resource "helm_release" "prometheus_stack" {
                   }
                 }
               ]
+            },
+            {
+              # The Mac mini's Docker Desktop Kubernetes, pushed here by Grafana's k8s-monitoring
+              # chart (rainforest-homelab modules/k8s-monitoring) with cluster="rainforest-mini".
+              # Its Docker VM's memory is covered by HighMemoryUsage above, through node-exporter.
+              name = "rainforest-mini-k8s.rules"
+              rules = [
+                {
+                  alert = "MiniK8sMetricsMissing"
+                  expr  = "absent_over_time(up{cluster=\"rainforest-mini\",job=\"integrations/kubernetes/kube-state-metrics\"}[15m])"
+                  for   = "5m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No Kubernetes metrics from the Mac mini for 15 minutes"
+                    description = "kube-state-metrics on rainforest-mini stopped reporting: Docker Desktop, its Kubernetes or the k8s-monitoring collector is down, or the Mac cannot reach the Pi"
+                  }
+                },
+                {
+                  alert = "MiniPodOOMKilled"
+                  expr  = "increase(kube_pod_container_status_restarts_total{cluster=\"rainforest-mini\"}[15m]) > 0 and on(namespace, pod, container) kube_pod_container_status_last_terminated_reason{cluster=\"rainforest-mini\",reason=\"OOMKilled\"} == 1"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.namespace }}/{{ $labels.pod }} was OOM-killed on the Mac mini"
+                    description = "Container {{ $labels.container }} restarted after running out of memory; check its limit and the Docker Desktop VM memory"
+                  }
+                },
+                {
+                  alert = "MiniPodCrashLooping"
+                  expr  = "increase(kube_pod_container_status_restarts_total{cluster=\"rainforest-mini\"}[30m]) > 3"
+                  for   = "5m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.namespace }}/{{ $labels.pod }} keeps restarting on the Mac mini"
+                    description = "Container {{ $labels.container }} restarted {{ $value | humanize }} times in 30 minutes"
+                  }
+                },
+                {
+                  alert = "MiniWorkloadUnavailable"
+                  expr  = "kube_deployment_status_replicas_available{cluster=\"rainforest-mini\"} < kube_deployment_spec_replicas{cluster=\"rainforest-mini\"} or kube_statefulset_status_replicas_ready{cluster=\"rainforest-mini\"} < kube_statefulset_replicas{cluster=\"rainforest-mini\"}"
+                  for   = "15m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.namespace }}/{{ $labels.deployment }}{{ $labels.statefulset }} is not fully available on the Mac mini"
+                    description = "Fewer replicas ready than wanted for 15 minutes"
+                  }
+                }
+              ]
             }
           ]
         }
