@@ -22,7 +22,7 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 | MA plugin `Spotify Connect` | backend Spotify Soloist, player `Bedroom` | Shows the HomePod as `Bedroom \| Music Assistant` in Spotify apps on the LAN. go-librespot connects but this account gets no audio on it. |
 | MA provider `Spotify` | playback backend Spotify Soloist | Needed for `script.bambii_music_on`. librespot fails every track with `error audio key 0 1` on this account. Soloist needs a Premium API key from developer.spotify.com/dashboard/soloist and one pairing from a Spotify app on the LAN. |
 | HA image | `2026.10.4` (was 2026.3.3) | Waze needs pywaze ≥ 1.2.4; 2026.3.3 ships 1.1.1, which Waze answers with 403 since 2026-10. |
-| HA HomeKit bridge | `input_boolean.bambii_music` and `input_boolean.bedtime_reminder` in `include_entities` | Apple Home shows each as a switch. Bambii Music turning on runs `script.bambii_music_on`; 睡前提醒 off skips the 22:30 reminder. Changed through the bridge's options flow, which also dropped `switch.dehumidifier_power`: the entity no longer exists. |
+| HA HomeKit bridge | `input_boolean.bambii_music`, `input_boolean.bedtime_reminder`, `script.sleep_podcast` and `script.good_morning` in `include_entities` | Apple Home shows each as a switch. Bambii Music turning on runs `script.bambii_music_on`; 睡前提醒 off skips the 22:30 reminder. Changed through the bridge's options flow, which also dropped `switch.dehumidifier_power`: the entity no longer exists. |
 | HA Waze Travel Time | `Home → 台北車站`, origin `zone.home`, region `eu` | Placeholder entry; it exists so `waze_travel_time.get_travel_times` is registered. That action takes free-text destinations such as a calendar event's location. |
 | HA calendars | Remote Calendar (an iCal URL) | No Google Cloud project needed. Use the calendar's *secret* iCal address; the public one answers 404 unless the calendar is public. The URL is a read credential, so it lives only in the integration, never in git. |
 | HA `http` | trusted proxies the LAN `/24` in Settings → System → Network | Imported from YAML by 2026.8+, then narrowed from the RFC1918 ranges. Requests reach HA from the Mac (cloudflared) and directly from k3s pods, which send no forwarded headers. The setting lives only in `.storage/http`: after restoring the volume from an older backup, re-enter it there or the tunnel answers 400. |
@@ -56,11 +56,13 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 - `automation.ban_ban_yin_le_mei_ri_pai_cheng`: disabled daily schedule for Bambii's music.
 - `script.bedtime_reminder(dry_run, volume=30)`: announces 「十點半了，進入無藍光時間。放下手機，一起念小說吧，十一點睡覺。」
   through `script.homepod_announce`. `dry_run: true` writes it to the HA log as `DRY RUN:`.
-- `automation.shui_qian_ti_xing_22_30`: runs it at 22:30 while `input_boolean.bedtime_reminder`
-  (睡前提醒) is on. Google Home sees the switch through the exposed `input_boolean` domain and
-  Apple Home through the HomeKit bridge, so either can pause it. To change the time, edit both
-  the trigger and the message. A newly created helper starts off, so turn it on once after
-  rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
+- `automation.shui_qian_ti_xing_22_30`: runs it at `input_datetime.bedtime_reminder_time` (22:30)
+  while `input_boolean.bedtime_reminder` (睡前提醒) is on. The spoken text is
+  `input_text.bedtime_reminder_message`; the script falls back to the old fixed text when the
+  helper is empty. Both helpers (and the wake alarm time and switches) are in Bambii's allowlist,
+  and its `home-routines` skill lets either of them change them from Discord. Google Home (`google_assistant.yaml`) and Apple Home (the HomeKit
+  bridge) both show the switch, so either can pause it. A newly created helper starts off, so
+  turn it on once after rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
   restart.
 
 - `script.sleep_podcast(volume=0.2, title_match="一起愛睏", max_minutes=30)` (Sleep Meditation):
@@ -71,8 +73,27 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   `start_item` substring match picks the oldest match, which is why the script does not play the
   show through Spotify. The episode title is written to the HA log. The script stops playback after
   `max_minutes` if the episode is still playing, then restores the volume it found.
+  Bambii chooses the episode: its `sleep-meditation` skill (in `~/.hermes/skills/smart-home/`)
+  writes a pick into `input_text.sleep_podcast_pick` / `input_text.sleep_podcast_pick_title`
+  every evening, or passes `pick_url` / `pick_title` when asked in Discord. The script plays a
+  pick when there is one (only `https://m.cdn.firstory.me/` URLs) and clears both helpers once it
+  starts, so the next press without a new pick plays the newest episode again.
+  `light_minutes` (default 15, 0 = no light) starts `script.sleep_nightlight` alongside, without
+  waiting for it.
+- `script.sleep_nightlight(light_minutes=15)` (Sleep Night Light): turns the Bedroom Hue group
+  (`light.bedroom_bedroom`) on at 2200 K and 25%, then once a minute fades it toward deep amber
+  (xy 0.596, 0.365, about rgb 255,80,0) and 2%, and finally switches it off over 60 s. Before each
+  step it checks that the light is still on and at the brightness it set (±5%); if someone turned
+  it off or changed it, the script stops and leaves the light alone. The Hue bridge reports
+  near-white xy back as `color_temp`, so colour changes alone are not detected.
+- Sleep log: starting `script.sleep_podcast` stores the time in `input_datetime.sleep_log_bedtime`;
+  `script.good_morning` (Good Morning, Apple Home / Siri) stores `input_datetime.sleep_log_waketime`.
+  Bambii's nightly `sleep-meditation` cron copies the last pair into
+  `~/.hermes/state/sleep-log.csv` on the Mac, since HA's recorder keeps only about 10 days.
 - `automation.sleep_podcast`: runs it at `input_datetime.sleep_podcast_time` (22:45) while
-  `input_boolean.sleep_podcast_enabled` (Sleep Meditation Schedule) is on.
+  `input_boolean.sleep_podcast_enabled` (Sleep Meditation Schedule) is on. Since 2026-12-04 the
+  schedule is off: they press Sleep Meditation in Apple Home (or ask Siri「睡前冥想」) once
+  they are in bed, because a fixed time often found them not in bed yet.
 - `script.wake_alarm(playlist, start_volume=0.05, step=0.015, max_volume=0.35, interval_seconds=30)`
   (Wake Alarm): plays Spotify "Easy Morning" (`spotify:playlist:3MpMZTJI3cgqU50A9kNPv7`) shuffled
   and raises the volume one step every 30 s, reaching 0.35 after 10 minutes. Before each step it
@@ -82,11 +103,20 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   `input_boolean.wake_alarm_enabled` (Wake Alarm Schedule) is on, Monday to Friday only while
   `input_boolean.wake_alarm_weekdays_only` is on.
 - Names are English because Siri listens in one language and the iPhones use English. Apple Home
-  gets four switches through the HomeKit bridge's `include_entities` (options flow, UI only):
-  Sleep Meditation and Wake Alarm (the scripts, run now) and the two Schedule booleans. Google Home
-  gets the same four through `google-assistant-snippet.yaml`, merged into
-  `google_assistant.yaml`, with Chinese aliases (睡前冥想, 起床鬧鐘); run
-  `google_assistant.request_sync` afterwards.
+  gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
+  `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
+  2026-12-04; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
+  reads `google_assistant.yaml` on the Pi; `google-assistant-snippet.yaml` is a copy of it
+  without the `service_account` include. Since 2026-12-04 it uses `expose_by_default: false` and
+  lists every exposed entity with a room, because exposing whole domains put a dozen offline
+  media players (old Macs, TVs, AirPlay duplicates) into Google Home. Google Home turns scripts
+  into scenes, which get no tile in the app, so Sleep Meditation and Good Morning reach Google as
+  the switches `input_boolean.sleep_meditation` and `input_boolean.good_morning`. Automations in
+  `automations.yaml` tie them to the scripts: Sleep Meditation on starts `script.sleep_podcast`,
+  off stops the HomePod (the script then restores the volume), and the switch mirrors the script
+  so it also shows on when started from Apple Home; Good Morning runs `script.good_morning` and
+  turns itself off. Run `google_assistant.reload` and `google_assistant.request_sync` after
+  editing it.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
   adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a
   reload of input booleans, input datetimes, REST commands, scripts and automations, plus a
