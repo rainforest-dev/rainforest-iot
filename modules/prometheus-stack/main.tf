@@ -895,6 +895,21 @@ resource "helm_release" "prometheus_stack" {
                   }
                 },
                 {
+                  # 2026-12-05: the Wi-Fi link from the Taipei router to the Pi got stuck at
+                  # ~5 Mbps down for over a week while upload stayed normal. The Pi is Pi-hole,
+                  # so every client's DNS lagged with it. Reconnecting wlan0 fixed it.
+                  alert = "PiWifiDownlinkSlow"
+                  expr  = "max_over_time(speedtest_download_bits_per_second{instance=\"raspberry-pi\"}[90m]) < 50e6"
+                  for   = "10m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Pi 5 Wi-Fi download below 50 Mbps"
+                    description = "No speed test on the Pi in 90 minutes reached 50 Mbps. If upload is normal, the router-to-Pi link is stuck: ssh rpi5 'sudo nmcli device disconnect wlan0; sleep 3; sudo nmcli device connect wlan0'"
+                  }
+                },
+                {
                   alert = "RemoteSiteRaidNotNormal"
                   expr  = "raidStatus{site=~\".+\"} != 1"
                   for   = "5m"
