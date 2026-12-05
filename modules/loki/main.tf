@@ -102,13 +102,16 @@ resource "helm_release" "loki" {
         extraEnv = [
           {
             name  = "GOMEMLIMIT"
-            value = var.gomemlimit
+            value = local.gomemlimit
           }
         ]
         persistence = {
           enabled      = true
           storageClass = var.storage_class
           size         = var.storage_size
+          # The chart defaults to deleting the PVC with the StatefulSet; keep the logs
+          # if the StatefulSet is ever deleted (for a resize or a release rename).
+          enableStatefulSetAutoDeletePVC = false
         }
       }
 
@@ -118,6 +121,11 @@ resource "helm_release" "loki" {
       gateway = {
         enabled        = true
         verboseLogging = false
+        # The chart sets no resources for the nginx gateway; cap it like every other container.
+        resources = {
+          requests = { cpu = "10m", memory = "32Mi" }
+          limits   = { cpu = "100m", memory = "64Mi" }
+        }
         service = {
           type     = "NodePort"
           nodePort = var.nodeport
@@ -156,4 +164,10 @@ resource "helm_release" "loki" {
 moved {
   from = helm_release.loki_stack
   to   = helm_release.loki
+}
+
+locals {
+  # Keep Go's heap under the container limit, so Loki collects garbage before the kernel kills it.
+  memory_limit_mib = tonumber(regex("^([0-9]+)", var.memory_limit)[0]) * (endswith(var.memory_limit, "Gi") ? 1024 : 1)
+  gomemlimit       = "${floor(local.memory_limit_mib * 0.85)}MiB"
 }

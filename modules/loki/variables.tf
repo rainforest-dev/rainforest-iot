@@ -37,14 +37,14 @@ variable "memory_request" {
 }
 
 variable "memory_limit" {
-  type    = string
-  default = "768Mi"
-}
-
-variable "gomemlimit" {
-  description = "GOMEMLIMIT for Loki; keep it below memory_limit"
+  description = "Loki container memory limit, in Mi or Gi; GOMEMLIMIT is set to 85% of it"
   type        = string
-  default     = "640MiB"
+  default     = "768Mi"
+
+  validation {
+    condition     = can(regex("^[0-9]+(Mi|Gi)$", var.memory_limit))
+    error_message = "memory_limit must be a whole number of Mi or Gi, such as 768Mi."
+  }
 }
 
 variable "storage_size" {
