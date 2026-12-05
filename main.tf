@@ -296,41 +296,34 @@ module "monitoring_integrations" {
   ntopng_port     = var.ntopng_web_port
 }
 
-# Loki logging stack (after Prometheus CRDs exist)
-module "loki_stack" {
+# Loki 3 (Grafana's loki chart, monolithic mode). Pod and Docker logs on the Pi
+# reach it through Alloy (module.grafana_alloy_pi); Promtail is gone.
+module "loki" {
   count      = var.enable_k8s_cluster && var.k8s_enable_monitoring && var.loki_enabled ? 1 : 0
-  source     = "./modules/loki-stack"
+  source     = "./modules/loki"
   depends_on = [time_sleep.wait_for_prometheus_crds]
 
   providers = {
-    kubernetes = kubernetes.k3s
-    helm       = helm.k3s
+    helm = helm.k3s
   }
 
   namespace         = var.k8s_monitoring_namespace
-  chart_version     = var.loki_chart_version
+  chart_version     = var.loki_helm_chart_version
   storage_class     = var.k8s_storage_class
   external_hostname = var.raspberry_pi_hostname
 
-  # Loki configuration
-  loki_cpu_request    = var.monitoring_resource_limits.loki_cpu_request
-  loki_cpu_limit      = var.monitoring_resource_limits.loki_cpu_limit
-  loki_memory_request = var.monitoring_resource_limits.loki_memory_request
-  loki_memory_limit   = var.monitoring_resource_limits.loki_memory_limit
-  loki_storage_size   = var.monitoring_resource_limits.loki_storage_size
-  loki_retention      = var.monitoring_resource_limits.loki_retention
-  loki_port           = var.loki_port
+  cpu_request    = var.monitoring_resource_limits.loki_cpu_request
+  cpu_limit      = var.monitoring_resource_limits.loki_cpu_limit
+  memory_request = var.monitoring_resource_limits.loki_memory_request
+  memory_limit   = var.monitoring_resource_limits.loki_memory_limit
+  storage_size   = var.monitoring_resource_limits.loki_storage_size
+  retention      = var.monitoring_resource_limits.loki_retention
+  nodeport       = var.loki_port
+}
 
-  # Promtail configuration
-  promtail_enabled        = var.promtail_enabled
-  promtail_cpu_request    = var.monitoring_resource_limits.promtail_cpu_request
-  promtail_cpu_limit      = var.monitoring_resource_limits.promtail_cpu_limit
-  promtail_memory_request = var.monitoring_resource_limits.promtail_memory_request
-  promtail_memory_limit   = var.monitoring_resource_limits.promtail_memory_limit
-
-  # Integration with Prometheus (disabled to avoid CRD issues)
-  enable_prometheus_monitoring = false
-  alertmanager_url             = ""
+moved {
+  from = module.loki_stack
+  to   = module.loki
 }
 
 module "tempo" {
@@ -486,4 +479,5 @@ module "grafana_alloy_pi" {
   image_version  = var.alloy_pi_version
   prometheus_url = "http://${var.raspberry_pi_ip}:30090/api/v1/write"
   loki_url       = "http://${var.raspberry_pi_ip}:30100/loki/api/v1/push"
+  config_hash    = null_resource.alloy_pi_config.triggers.config_hash
 }

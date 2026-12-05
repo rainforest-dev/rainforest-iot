@@ -53,6 +53,10 @@ helm install prometheus prometheus-community/kube-prometheus-stack \
 ```
 
 ## 3. Deploy Loki Stack
+
+> Outdated: Terraform replaced `loki-stack` (Loki 2.9 + Promtail) with Grafana's `loki` chart in
+> monolithic mode in 2026-12. See `modules/loki/main.tf` for the values in use.
+
 ```bash
 helm install loki grafana/loki-stack \
   --namespace monitoring \
