@@ -811,6 +811,18 @@ resource "helm_release" "prometheus_stack" {
                     summary     = "CrowdSec is reading no logs"
                     description = "No journald lines reached CrowdSec for 30 minutes; local intrusion detection is blind"
                   }
+                },
+                {
+                  alert = "TaipeiSpeedtestSlow"
+                  expr  = "max_over_time(speedtest_download_bits_per_second{site=\"\", instance=~\"raspberry-pi|mac-mini\"}[3h]) < 50e6"
+                  for   = "10m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.instance }} download below 50 Mbps for 3 h"
+                    description = "No speed test from {{ $labels.instance }} in the last 3 hours reached 50 Mbps (best {{ $value | humanize }}bps); if only the Pi is slow, its Wi-Fi link is likely stuck, so reconnect wlan0"
+                  }
                 }
               ]
             }
