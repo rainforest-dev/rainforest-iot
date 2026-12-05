@@ -76,6 +76,11 @@ ansible-playbook playbooks/validate-setup.yml --check
 - Automatic security updates
 - System monitoring scripts
 
+### 📶 wifi-powersave.yml
+- Turns off Wi-Fi power saving on the Pi 5 (NetworkManager drop-in, plus `iwconfig` on the live link, no reconnect)
+- The Pi is Wi-Fi only and is the LAN's first DNS server: with power saving on, its pings to the router
+  spiked to seconds and every client's DNS lookups stalled with it
+
 ## **Integration with Terraform**
 
 **Recommended Workflow:**
