@@ -358,14 +358,6 @@ sleep_podcast:
               data:
                 volume_level: "{{ prev_volume }}"
         - stop: "The episode did not start within 30 seconds"
-    - action: input_text.set_value
-      target:
-        entity_id:
-          - input_text.sleep_podcast_pick
-          - input_text.sleep_podcast_pick_title
-      data:
-        value: ""
-      continue_on_error: true
     - wait_template: "{{ not is_state('media_player.bedroom_2', 'playing') }}"
       timeout:
         minutes: "{{ max_minutes | default(30) | int }}"

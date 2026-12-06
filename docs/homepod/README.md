@@ -76,8 +76,10 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   Bambii chooses the episode: its `sleep-meditation` skill (in `~/.hermes/skills/smart-home/`)
   writes a pick into `input_text.sleep_podcast_pick` / `input_text.sleep_podcast_pick_title`
   every evening, or passes `pick_url` / `pick_title` when asked in Discord. The script plays a
-  pick when there is one (only `https://m.cdn.firstory.me/` URLs) and clears both helpers once it
-  starts, so the next press without a new pick plays the newest episode again.
+  pick when there is one (only `https://m.cdn.firstory.me/` URLs) and keeps it until the next
+  nightly pick, so a second press the same night replays the pick. (Until 2026-12-06 it cleared the
+  pick once playback started; a second press then fell back to the newest episode, which repeated
+  the previous night's pick.)
   `light_minutes` (default 15, 0 = no light) starts `script.sleep_nightlight` alongside, without
   waiting for it.
 - `script.sleep_nightlight(light_minutes=15)` (Sleep Night Light): turns the Bedroom Hue group
