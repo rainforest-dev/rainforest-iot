@@ -59,3 +59,11 @@ rest_command:
     url: "https://feed.firstory.me/rss/user/ckgk7ej6h3uud081394y4caub"
     method: GET
     timeout: 20
+
+input_number:
+  sleep_podcast_volume:
+    name: Sleep Meditation Volume
+    min: 0.05
+    max: 0.6
+    step: 0.05
+    mode: slider

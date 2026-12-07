@@ -65,7 +65,8 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   turn it on once after rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
   restart.
 
-- `script.sleep_podcast(volume=0.2, title_match="一起愛睏", max_minutes=30)` (Sleep Meditation):
+- `script.sleep_podcast(volume, title_match="一起愛睏", max_minutes=30)` (Sleep Meditation; `volume`
+  defaults to `input_number.sleep_podcast_volume`, 0.3 since 2026-12-07, up from a fixed 0.2):
   fetches the Vitamind 心理維他命 RSS feed with `rest_command.sleep_podcast_feed`, picks the newest
   episode whose title contains `title_match` (the sleep series 【Vitamind 一起愛睏】), falls back to
   the newest episode, skips anything marked 訂閱制, and has MA play that one MP3. The feed carries

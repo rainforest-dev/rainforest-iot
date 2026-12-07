@@ -224,7 +224,7 @@ sleep_podcast:
   fields:
     volume:
       name: Volume
-      default: 0.2
+      description: "Defaults to input_number.sleep_podcast_volume"
       selector:
         number:
           min: 0.05
@@ -331,7 +331,8 @@ sleep_podcast:
       target:
         entity_id: media_player.bedroom_2
       data:
-        volume_level: "{{ volume | default(0.2) | float }}"
+        volume_level: >-
+          {{ (volume if volume is defined and volume else states('input_number.sleep_podcast_volume')) | float(0.3) }}
     - action: music_assistant.play_media
       target:
         entity_id: media_player.bedroom_2
