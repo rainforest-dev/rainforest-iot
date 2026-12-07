@@ -105,6 +105,12 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 - `automation.wake_alarm`: runs it at `input_datetime.wake_alarm_time` (07:30) while
   `input_boolean.wake_alarm_enabled` (Wake Alarm Schedule) is on, Monday to Friday only while
   `input_boolean.wake_alarm_weekdays_only` is on.
+- `light.bedroom_volume` (Bedroom Volume, 臥室音量): a template light made in the UI (Settings →
+  Helpers → Template → Light), so it is not in these files. Brightness is
+  `media_player.bedroom_2`'s volume both ways; off sets the volume to 0 and on with no level sets
+  0.3 when it was below 0.05. It exists because playback that HA pushes over AirPlay never shows in
+  the iPhone or Watch Now Playing, so Apple Home, Google Home and Siri ("set Bedroom Volume to
+  30%") get a slider instead. It is in the HomeKit bridge and in `google_assistant.yaml`.
 - Names are English because Siri listens in one language and the iPhones use English. Apple Home
   gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
   `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
