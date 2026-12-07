@@ -563,53 +563,6 @@
       ]
     },
     {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 28
-      },
-      "id": 8,
-      "title": "Open WebUI & Flowise",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "P8E80F9AEF21F6940"
-      },
-      "fieldConfig": {
-        "defaults": {}
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 29
-      },
-      "id": 9,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "showTime": true,
-        "sortOrder": "Descending"
-      },
-      "title": "Open WebUI Recent Logs",
-      "type": "logs",
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "P8E80F9AEF21F6940"
-          },
-          "expr": "{namespace=\"homelab\", pod=~\"open-webui.*\"}",
-          "refId": "A",
-          "queryType": "range"
-        }
-      ]
-    },
-    {
       "datasource": {
         "type": "loki",
         "uid": "P8E80F9AEF21F6940"

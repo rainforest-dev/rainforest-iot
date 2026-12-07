@@ -1,9 +1,4 @@
 - "Mac Mini M4 (AI & Automation)":
-    - Open WebUI:
-        href: https://open-webui.rainforest.tools/
-        description: "AI Chat Interface with Claude & OpenAI"
-        icon: open-webui.png
-        # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
     - n8n:
         href: https://n8n.rainforest.tools/
         description: "Workflow Automation Platform"
