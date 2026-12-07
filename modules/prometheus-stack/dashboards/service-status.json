@@ -1051,7 +1051,7 @@
     {
       "id": 19,
       "type": "row",
-      "title": "🔌 MCP OAuth Connectivity",
+      "title": "\ud83d\udd0c MCP OAuth Connectivity",
       "gridPos": {
         "x": 0,
         "y": 30,
@@ -1504,6 +1504,6 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "🟢 Service Status",
+  "title": "\ud83d\udfe2 Service Status",
   "uid": "homelab-service-status"
 }
