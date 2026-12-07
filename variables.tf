@@ -530,7 +530,6 @@ variable "blackbox_http_targets" {
   type        = list(string)
   default = [
     # AI & Automation
-    "https://open-webui.rainforest.tools",
     "https://n8n.rainforest.tools",
     "https://whisper.rainforest.tools",
     "https://comfyui.rainforest.tools",
