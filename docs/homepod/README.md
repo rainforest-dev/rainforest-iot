@@ -105,12 +105,15 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 - `automation.wake_alarm`: runs it at `input_datetime.wake_alarm_time` (07:30) while
   `input_boolean.wake_alarm_enabled` (Wake Alarm Schedule) is on, Monday to Friday only while
   `input_boolean.wake_alarm_weekdays_only` is on.
-- `light.bedroom_volume` (Bedroom Volume, 臥室音量): a template light made in the UI (Settings →
-  Helpers → Template → Light), so it is not in these files. Brightness is
-  `media_player.bedroom_2`'s volume both ways; off sets the volume to 0 and on with no level sets
+- `fan.homepod_volume` (HomePod Volume, 臥室音量): a template fan made in the UI (Settings →
+  Helpers → Template → Fan), so it is not in these files. Speed (0-100 %) is
+  `media_player.bedroom_2`'s volume both ways; off sets the volume to 0 and on with no speed sets
   0.3 when it was below 0.05. It exists because playback that HA pushes over AirPlay never shows in
-  the iPhone or Watch Now Playing, so Apple Home, Google Home and Siri ("set Bedroom Volume to
-  30%") get a slider instead. It is in the HomeKit bridge and in `google_assistant.yaml`.
+  the iPhone or Watch Now Playing, so Apple Home, Google Home and Siri ("set HomePod Volume to
+  30%") get a slider instead. It is a fan, not a light, because as a light it joined Google's
+  Bedroom Lights group and "turn on the bedroom lights" raised the volume (it was
+  `light.bedroom_volume` until 2026-12-07). It is in the HomeKit bridge and in
+  `google_assistant.yaml`.
 - Names are English because Siri listens in one language and the iPhones use English. Apple Home
   gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
   `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
@@ -133,8 +136,7 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   `cover.curtain_3_fe70` alone; the evening (sunset + 1 h) and 07:00 schedules are Google Home
   household routines, not HA automations, so both of us can edit them in the app. The bedroom Hue
   spots and the kitchen SwitchBot Bot ("Light Switch") reach Google through their own
-  integrations and are not in this file. In a routine, pick Hue color spot 1 and 2 rather than the
-  Bedroom Lights group, which also holds Bedroom Volume. Turn off the SwitchBot app's own curtain
+  integrations and are not in this file. Turn off the SwitchBot app's own curtain
   schedule once the routines exist.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
   adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a

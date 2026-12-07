@@ -45,8 +45,8 @@ entity_config:
     name: Wake Alarm Weekdays Only
     expose: true
     room: Bedroom
-  light.bedroom_volume:
-    name: Bedroom Volume
+  fan.homepod_volume:
+    name: HomePod Volume
     aliases:
       - 臥室音量
     expose: true
