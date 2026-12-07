@@ -51,3 +51,10 @@ entity_config:
       - 臥室音量
     expose: true
     room: Bedroom
+  cover.curtain_3_fe70:
+    name: 左窗簾
+    aliases:
+      - Left Curtain
+      - 窗簾
+    expose: true
+    room: Bedroom

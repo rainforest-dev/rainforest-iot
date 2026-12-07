@@ -126,6 +126,16 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   so it also shows on when started from Apple Home; Good Morning runs `script.good_morning` and
   turns itself off. Run `google_assistant.reload` and `google_assistant.request_sync` after
   editing it.
+- Curtains: two SwitchBot Curtain 3 on the bedroom window, `cover.curtain_3_fe70` (left, named
+  左窗簾 in HA) and `cover.curtain_3_25c9` (right, 右窗簾). The SwitchBot app groups them, and the
+  group reaches Google Home through SwitchBot as "Curtain 70", which moves both. Until the right
+  track is cleaned, only the left one should move, so `google_assistant.yaml` exposes
+  `cover.curtain_3_fe70` alone; the evening (sunset + 1 h) and 07:00 schedules are Google Home
+  household routines, not HA automations, so both of us can edit them in the app. The bedroom Hue
+  spots and the kitchen SwitchBot Bot ("Light Switch") reach Google through their own
+  integrations and are not in this file. In a routine, pick Hue color spot 1 and 2 rather than the
+  Bedroom Lights group, which also holds Bedroom Volume. Turn off the SwitchBot app's own curtain
+  schedule once the routines exist.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
   adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a
   reload of input booleans, input datetimes, REST commands, scripts and automations, plus a
