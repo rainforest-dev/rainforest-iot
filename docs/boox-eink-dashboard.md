@@ -31,10 +31,19 @@ the first run (`/eink-bedroom`, hidden from the sidebar) and replaces its config
    Settings → Companion app: keep the screen on and use full screen.
 4. Boox app optimisation for the Companion app: refresh mode "Regal" or "Balanced", animations
    off, contrast up, "Keep in background" on so Android does not kill it.
-5. Keep it plugged in: the SoC stays awake while the page is up.
+5. Runs on battery: "Keep screen on" is off, so Android sleeps between refreshes and the panel
+   keeps the last frame. Keeping the screen on instead holds the SoC and Wi-Fi awake and needs
+   the charger.
 6. Remote control comes with the app: notifications to `notify.mobile_app_<boox>` with
    `command_screen_on`, `command_webview` (path `/eink-bedroom/home`) or
    `command_screen_brightness_level` wake it, reopen the dashboard or dim it from automations.
 
 Fully Kiosk Browser does the same with motion wake and scheduled screen off, but it is closed
 source and its remote control needs a paid licence; reach for it only if the app falls short.
+
+## Hourly refresh
+
+`dashboards/eink-bedroom-automations.yaml` wakes the tablet on the hour with
+`command_screen_on`, then reopens the dashboard with `command_webview`; Android sleeps again after
+its screen timeout. HA's automations live in `/config/automations.yaml` on the Pi, so append the
+entry there and reload automations (Developer tools → YAML → Automations).
