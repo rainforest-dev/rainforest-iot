@@ -86,8 +86,11 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 - `script.sleep_nightlight(light_minutes=15)` (Sleep Night Light): turns the Bedroom Hue group
   (`light.bedroom_bedroom`) on at 2200 K and 25%, then once a minute fades it toward deep amber
   (xy 0.596, 0.365, about rgb 255,80,0) and 2%, and finally switches it off over 60 s. Before each
-  step it checks that the light is still on and at the brightness it set (±5%); if someone turned
-  it off or changed it, the script stops and leaves the light alone. The Hue bridge reports
+  step it checks the light. Off: it stops. Turned up to 50% or more: it stops and leaves the light
+  on, assuming someone wants it. Any other change (more than about 10% from what it set): it
+  skips the fade steps but still switches the light off at the end; each skip and stop is written
+  to the logbook with the brightness it saw. On 2026-12-08 the first check misread the brightness
+  right after turn-on, the old version stopped, and the lights stayed on all night. The Hue bridge reports
   near-white xy back as `color_temp`, so colour changes alone are not detected.
 - Sleep log: starting `script.sleep_podcast` stores the time in `input_datetime.sleep_log_bedtime`;
   `script.good_morning` (Good Morning, Apple Home / Siri) stores `input_datetime.sleep_log_waketime`.
