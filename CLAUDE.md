@@ -133,6 +133,9 @@ Edit `terraform.tfvars` for all deployments:
 ### Security Configuration
 - Resource limits on all containers (memory, logging)
 - No privileged containers - specific capabilities only
+  - Exception: `modules/smartctl-exporter`. The official chart hardcodes `privileged: true` with the
+    host `/dev` (no value turns it off), because SMART needs raw device access that a non-privileged
+    pod cannot get. It only reads. Turn it off with `smartctl_exporter_enabled = false`.
 - Read-only mounts where possible
 - Health checks and restart policies
 
