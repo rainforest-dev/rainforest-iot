@@ -941,6 +941,21 @@ resource "helm_release" "prometheus_stack" {
                     summary     = "Disk {{ $labels.diskID }} at {{ $value }}°C at {{ $labels.site }}"
                     description = "Synology disk temperature above 55°C for 15 minutes"
                   }
+                },
+                {
+                  # Early warning before DSM flips diskStatus: any reallocated, pending or
+                  # uncorrectable sector. The attribute name and device are separate SNMP series,
+                  # joined on diskSMARTInfoIndex. All four were 0 on both disks on 2026-12-10.
+                  alert = "RemoteSiteDiskSmartSectors"
+                  expr  = "(diskSMARTAttrRaw{site=~\".+\"} * on(instance, diskSMARTInfoIndex) group_left(diskSMARTAttrName) diskSMARTAttrName{diskSMARTAttrName=~\"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Reported_Uncorrect\"} * on(instance, diskSMARTInfoIndex) group_left(diskSMARTInfoDevName) diskSMARTInfoDevName) > 0"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.diskSMARTInfoDevName }} {{ $labels.diskSMARTAttrName }} = {{ $value }} at {{ $labels.site }}"
+                    description = "A NAS disk reports bad sectors; back up and plan a replacement before the RAID degrades"
+                  }
                 }
               ]
             },

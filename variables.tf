@@ -317,6 +317,12 @@ variable "tempo_enabled" {
   default     = true
 }
 
+variable "smartctl_exporter_enabled" {
+  description = "Enable smartctl_exporter for the Pi 5's NVMe SMART health"
+  type        = bool
+  default     = true
+}
+
 # Homepage Configuration Variables
 variable "mac_mini_hostname" {
   description = "Mac Mini hostname for service discovery"
