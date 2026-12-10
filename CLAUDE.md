@@ -98,6 +98,7 @@ docker run --rm -v homeassistant_configuration:/source -v $(pwd):/backup alpine 
 - `modules/prometheus-stack/`: Production monitoring stack with CRD management
 - `modules/loki/`: Loki 3 (Grafana `loki` chart, monolithic); Alloy on the Pi ships Docker and pod logs (Promtail removed 2026-12)
 - `modules/monitoring-integrations/`: ServiceMonitors after CRD availability
+- `modules/smartctl-exporter/`: official smartctl_exporter chart for the Pi 5 NVMe's SMART (chart's own alerts); the NAS disks' SMART comes over SNMP (`RemoteSiteDisk*` alerts)
 - `modules/<service>/`: Docker service modules (homeassistant, pi-hole, etc.)
 
 ### Dependency Flow

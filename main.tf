@@ -340,6 +340,19 @@ module "tempo" {
   storage_class = var.k8s_storage_class
 }
 
+# SMART health of the Pi 5's NVMe, scraped by Prometheus through the chart's ServiceMonitor.
+module "smartctl_exporter" {
+  count      = var.enable_k8s_cluster && var.k8s_enable_monitoring && var.smartctl_exporter_enabled ? 1 : 0
+  source     = "./modules/smartctl-exporter"
+  depends_on = [module.prometheus_stack, time_sleep.wait_for_prometheus_crds]
+
+  providers = {
+    helm = helm.k3s
+  }
+
+  namespace = var.k8s_monitoring_namespace
+}
+
 # Teleport node agent — joins the Mac Mini Teleport cluster.
 #
 # Access strategy per service:
