@@ -222,7 +222,6 @@ variable "blackbox_http_targets" {
   type        = list(string)
   default = [
     # Core AI / productivity
-    "https://open-webui.rainforest.tools",
     "https://n8n.rainforest.tools",
     # Media / books
     "https://library.rainforest.tools",

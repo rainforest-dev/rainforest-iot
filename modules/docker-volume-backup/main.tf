@@ -13,12 +13,12 @@ resource "docker_image" "backup" {
   keep_locally = true
 }
 
-# Nightly backup of all Pi5 Docker service volumes → MinIO (Mac Mini) → Synology.
+# Nightly backup of all Pi5 Docker service volumes → Garage (Mac Mini) → T7 mirror → Synology.
 #
 # How it works:
 #   1. Volumes are mounted read-only at /backup/<service>/
 #   2. The container creates a tar.gz of each source directory
-#   3. Archives are uploaded to MinIO using S3 path-style addressing
+#   3. Archives are uploaded to Garage using S3 path-style addressing
 #   4. Before archiving, containers labelled with BACKUP_STOP_DURING_BACKUP_LABEL
 #      are gracefully stopped, then restarted after the archive completes.
 #      This is critical for Home Assistant whose SQLite recorder DB must be
@@ -45,15 +45,16 @@ resource "docker_container" "backup" {
     # Cron schedule — default 03:00 daily, 1h after Velero's K3s backup
     "BACKUP_CRON_EXPRESSION=${var.backup_schedule}",
 
-    # MinIO S3 target on Mac Mini
-    "AWS_S3_BUCKET_NAME=${var.minio_bucket}",
-    "AWS_ACCESS_KEY_ID=${var.minio_access_key}",
-    "AWS_SECRET_ACCESS_KEY=${var.minio_secret_key}",
+    # Garage S3 target on the Mac Mini. offen has no region setting and Garage accepts its
+    # uploads without one (tested 2026-12-04 with this image version).
+    "AWS_S3_BUCKET_NAME=${var.s3_bucket}",
+    "AWS_ACCESS_KEY_ID=${var.s3_access_key}",
+    "AWS_SECRET_ACCESS_KEY=${var.s3_secret_key}",
     # offen/docker-volume-backup expects just host:port — no scheme prefix
-    "AWS_ENDPOINT=${var.minio_endpoint}",
-    # Explicit protocol (default is https; MinIO is plain http on LAN)
-    "AWS_ENDPOINT_PROTO=${var.minio_endpoint_proto}",
-    # Required for MinIO: use /<bucket>/<key> path format instead of virtual-hosted-style
+    "AWS_ENDPOINT=${var.s3_endpoint}",
+    # Explicit protocol (default is https; Garage is plain http on LAN)
+    "AWS_ENDPOINT_PROTO=${var.s3_endpoint_proto}",
+    # Required for Garage: use /<bucket>/<key> path format instead of virtual-hosted-style
     "AWS_S3_FORCE_PATH_STYLE=true",
     # Prefix all archives with "pi5/" so the bucket can also hold backups from
     # other hosts in the future without filename collisions
@@ -116,6 +117,14 @@ resource "docker_container" "backup" {
   volumes {
     volume_name    = "music_assistant_data"
     container_path = "/backup/music_assistant"
+    read_only      = true
+  }
+
+  # Consistent snapshots written on the host by ansible/playbooks/setup-backup.yml
+  # (Grafana's SQLite DB, copied with the SQLite backup API).
+  volumes {
+    host_path      = "/var/backups/homelab"
+    container_path = "/backup/host-snapshots"
     read_only      = true
   }
 

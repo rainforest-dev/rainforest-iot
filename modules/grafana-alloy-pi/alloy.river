@@ -62,6 +62,9 @@ loki.process "drop_self" {
 }
 
 // ─── Loki: K3s pod logs ──────────────────────────────────────────────────────
+// Alloy runs in Docker, outside the cluster, so the pod identity comes from the
+// kubelet's log path: /var/log/pods/<namespace>_<pod>_<uid>/<container>/<n>.log.
+// This replaced Promtail (end of life 2026-03-02) when Loki moved to 3.x.
 
 local.file_match "k3s_pods" {
   path_targets = [{
@@ -70,9 +73,47 @@ local.file_match "k3s_pods" {
   }]
 }
 
+discovery.relabel "k3s_pods" {
+  targets = local.file_match.k3s_pods.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+    target_label  = "namespace"
+    replacement   = "$1"
+  }
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+    target_label  = "pod"
+    replacement   = "$2"
+  }
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+    target_label  = "container"
+    replacement   = "$3"
+  }
+}
+
 loki.source.file "k3s_pods" {
-  targets    = local.file_match.k3s_pods.targets
+  targets    = discovery.relabel.k3s_pods.output
+  forward_to = [loki.process.k3s_pods.receiver]
+}
+
+loki.process "k3s_pods" {
   forward_to = [loki.write.local.receiver]
+
+  // Strip the containerd prefix (timestamp, stream, flags) and keep its timestamp.
+  stage.cri {}
+
+  // namespace/pod/container identify the stream; the file name (0.log, 1.log, ...)
+  // only splits it on every rotation.
+  stage.label_drop {
+    values = ["filename"]
+  }
 }
 
 // ─── Loki: Push to local Loki ────────────────────────────────────────────────

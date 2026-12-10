@@ -53,6 +53,38 @@ resource "kubernetes_manifest" "loki_service_monitor" {
   }
 }
 
+resource "kubernetes_manifest" "velero_service_monitor" {
+  count      = var.enable_velero_monitoring ? 1 : 0
+  depends_on = [time_sleep.wait_for_monitoring_stack]
+
+  manifest = {
+    apiVersion = "monitoring.coreos.com/v1"
+    kind       = "ServiceMonitor"
+    metadata = {
+      name      = "velero"
+      namespace = var.namespace
+    }
+    spec = {
+      namespaceSelector = {
+        matchNames = [var.velero_namespace]
+      }
+      selector = {
+        matchLabels = {
+          "app.kubernetes.io/name"     = "velero"
+          "app.kubernetes.io/instance" = "velero"
+        }
+      }
+      endpoints = [
+        {
+          port     = "http-monitoring"
+          path     = "/metrics"
+          interval = "60s"
+        }
+      ]
+    }
+  }
+}
+
 # Additional scrape configurations for external services
 resource "kubernetes_config_map" "additional_scrape_configs" {
   count      = var.enable_external_monitoring ? 1 : 0

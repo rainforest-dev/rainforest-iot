@@ -287,6 +287,7 @@ module "monitoring_integrations" {
   enable_loki_monitoring     = false # Disable until Loki is deployed
   enable_external_monitoring = true
   enable_custom_alerts       = true
+  enable_velero_monitoring   = var.enable_k8s_cluster
 
   # External monitoring targets
   mac_mini_ip     = var.mac_mini_ip
@@ -295,41 +296,34 @@ module "monitoring_integrations" {
   ntopng_port     = var.ntopng_web_port
 }
 
-# Loki logging stack (after Prometheus CRDs exist)
-module "loki_stack" {
+# Loki 3 (Grafana's loki chart, monolithic mode). Pod and Docker logs on the Pi
+# reach it through Alloy (module.grafana_alloy_pi); Promtail is gone.
+module "loki" {
   count      = var.enable_k8s_cluster && var.k8s_enable_monitoring && var.loki_enabled ? 1 : 0
-  source     = "./modules/loki-stack"
+  source     = "./modules/loki"
   depends_on = [time_sleep.wait_for_prometheus_crds]
 
   providers = {
-    kubernetes = kubernetes.k3s
-    helm       = helm.k3s
+    helm = helm.k3s
   }
 
   namespace         = var.k8s_monitoring_namespace
-  chart_version     = var.loki_chart_version
+  chart_version     = var.loki_helm_chart_version
   storage_class     = var.k8s_storage_class
   external_hostname = var.raspberry_pi_hostname
 
-  # Loki configuration
-  loki_cpu_request    = var.monitoring_resource_limits.loki_cpu_request
-  loki_cpu_limit      = var.monitoring_resource_limits.loki_cpu_limit
-  loki_memory_request = var.monitoring_resource_limits.loki_memory_request
-  loki_memory_limit   = var.monitoring_resource_limits.loki_memory_limit
-  loki_storage_size   = var.monitoring_resource_limits.loki_storage_size
-  loki_retention      = var.monitoring_resource_limits.loki_retention
-  loki_port           = var.loki_port
+  cpu_request    = var.monitoring_resource_limits.loki_cpu_request
+  cpu_limit      = var.monitoring_resource_limits.loki_cpu_limit
+  memory_request = var.monitoring_resource_limits.loki_memory_request
+  memory_limit   = var.monitoring_resource_limits.loki_memory_limit
+  storage_size   = var.monitoring_resource_limits.loki_storage_size
+  retention      = var.monitoring_resource_limits.loki_retention
+  nodeport       = var.loki_port
+}
 
-  # Promtail configuration
-  promtail_enabled        = var.promtail_enabled
-  promtail_cpu_request    = var.monitoring_resource_limits.promtail_cpu_request
-  promtail_cpu_limit      = var.monitoring_resource_limits.promtail_cpu_limit
-  promtail_memory_request = var.monitoring_resource_limits.promtail_memory_request
-  promtail_memory_limit   = var.monitoring_resource_limits.promtail_memory_limit
-
-  # Integration with Prometheus (disabled to avoid CRD issues)
-  enable_prometheus_monitoring = false
-  alertmanager_url             = ""
+moved {
+  from = module.loki_stack
+  to   = module.loki
 }
 
 module "tempo" {
@@ -344,6 +338,19 @@ module "tempo" {
 
   namespace     = var.k8s_monitoring_namespace
   storage_class = var.k8s_storage_class
+}
+
+# SMART health of the Pi 5's NVMe, scraped by Prometheus through the chart's ServiceMonitor.
+module "smartctl_exporter" {
+  count      = var.enable_k8s_cluster && var.k8s_enable_monitoring && var.smartctl_exporter_enabled ? 1 : 0
+  source     = "./modules/smartctl-exporter"
+  depends_on = [module.prometheus_stack, time_sleep.wait_for_prometheus_crds]
+
+  providers = {
+    helm = helm.k3s
+  }
+
+  namespace = var.k8s_monitoring_namespace
 }
 
 # Teleport node agent — joins the Mac Mini Teleport cluster.
@@ -420,20 +427,6 @@ module "ntopng" {
   log_opts      = local.common_log_opts
 }
 
-# Homepage ingress (when K8s is enabled) - points to existing Docker container
-module "homepage_ingress" {
-  count      = var.enable_k8s_cluster ? 1 : 0
-  source     = "./modules/homepage-ingress"
-  depends_on = [module.k3s_cluster]
-
-  providers = {
-    kubernetes = kubernetes.k3s
-  }
-
-  raspberry_pi_hostname = var.raspberry_pi_hostname
-  raspberry_pi_ip       = "192.168.0.134" # Pi's actual IP address
-}
-
 module "docker_volume_backup" {
   source = "./modules/docker-volume-backup"
 
@@ -441,10 +434,10 @@ module "docker_volume_backup" {
     docker = docker.raspberry-pi
   }
 
-  # MinIO credentials already used by Velero — reuse same values
-  minio_access_key = var.minio_access_key
-  minio_secret_key = var.minio_secret_key
-  log_opts         = local.common_log_opts
+  # The Garage key Velero uses too
+  s3_access_key = var.backup_s3_access_key
+  s3_secret_key = var.backup_s3_secret_key
+  log_opts      = local.common_log_opts
 }
 
 module "velero" {
@@ -459,9 +452,9 @@ module "velero" {
 
   chart_version = var.velero_chart_version
   # Use LAN IP directly — Tailscale may not be available during disaster recovery
-  # Module default (http://192.168.0.126:9000) is correct; mac_mini_ip is Tailscale
-  minio_access_key = var.minio_access_key
-  minio_secret_key = var.minio_secret_key
+  # The module default (LAN address, port 9002) is correct; mac_mini_ip is Tailscale
+  s3_access_key = var.backup_s3_access_key
+  s3_secret_key = var.backup_s3_secret_key
 }
 
 resource "null_resource" "alloy_pi_config" {
@@ -499,4 +492,5 @@ module "grafana_alloy_pi" {
   image_version  = var.alloy_pi_version
   prometheus_url = "http://${var.raspberry_pi_ip}:30090/api/v1/write"
   loki_url       = "http://${var.raspberry_pi_ip}:30100/loki/api/v1/push"
+  config_hash    = null_resource.alloy_pi_config.triggers.config_hash
 }

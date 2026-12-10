@@ -4,6 +4,13 @@ The Pi 4 at the Tainan site is managed by hand. `sites/tainan-rpi4` brings its r
 Terraform without changing them, and the upgrades follow as separate commits. Access and routing are in
 `docs/tainan-site-setup.md`, section 8.
 
+## Status
+
+Done on 2026-11-26 and 2026-11-27: the Pi rebooted cleanly with the table 107 routing intact, the OS has
+no pending upgrades, and `sites/tainan-rpi4` runs Home Assistant 2026.11.3, shairport-sync 5.6.3 and
+OpenSpeedTest v2.0.9. The custom integrations are updated from Home Assistant (HACS is the built-in
+Marketplace since 2026.11). The sections below are the plan as written.
+
 ## Current state
 
 Inventory taken on 2026-11-01, read-only.
@@ -50,6 +57,90 @@ done
 
 The archive holds `secrets.yaml` and tokens under `.storage`, so it is written readable by the owner only.
 Check it with `tar tzf` on the NAS.
+
+### Nightly backup to the NAS
+
+The NAS pulls a Home Assistant backup from the Pi 4 every night and keeps the newest 7, next to
+the manual copies above. The NAS starts the transfer over the LAN, so it does not depend on a
+Teleport certificate, which expires after 12 hours.
+
+On the NAS, a dedicated key for this job only:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C nas-ha-backup-rpi4 -f ~/.ssh/ha_backup_rpi4
+chmod 600 ~/.ssh/ha_backup_rpi4
+```
+
+On the Pi 4, `/usr/local/bin/ha-backup-stream` (root-owned, 0755) writes the archive to stdout. The
+recorder database is copied with SQLite's backup API, never as the live file:
+
+```sh
+#!/bin/sh
+set -eu
+docker exec homeassistant python3 -c "import sqlite3; s=sqlite3.connect('/config/home-assistant_v2.db'); d=sqlite3.connect('/tmp/recorder-backup.db'); s.backup(d); d.close()"
+docker exec homeassistant sh -c 'cd / && tar czf - --exclude="config/home-assistant_v2.db*" --exclude=config/backups --exclude=config/tts config tmp/recorder-backup.db; rc=$?; rm -f /tmp/recorder-backup.db; exit $rc'
+```
+
+The key goes in `~/.ssh/authorized_keys` of the Pi's login user, pinned to that command and to the
+NAS address, so it can do nothing but produce a backup:
+
+```
+from="<nas-lan-ip>",command="/usr/local/bin/ha-backup-stream",restrict ssh-ed25519 AAAA… nas-ha-backup-rpi4
+```
+
+On the NAS, `~/bin/ha-backup-pull-rpi4.sh` (mode 0700):
+
+```bash
+#!/bin/bash
+set -euo pipefail
+PI=<pi-user>@<rpi4-iot-ip>
+KEY="$HOME/.ssh/ha_backup_rpi4"
+DIR=<nas-backup-dir>
+KEEP=7
+
+cd "$DIR"
+f="ha-$(date +%Y%m%d-%H%M).tar.gz"
+ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=20 -T "$PI" > "$f.part"
+gzip -t "$f.part"
+list=$(tar tzf "$f.part")
+grep -qx 'config/configuration.yaml' <<< "$list"
+grep -qx 'tmp/recorder-backup.db' <<< "$list"
+mv "$f.part" "$f"
+ls -1t ha-*.tar.gz | tail -n +$((KEEP + 1)) | xargs -r rm -f
+echo "$(date '+%F %T') ok $f $(stat -c %s "$f") bytes" >> ha-backup.log
+
+mkdir -p .metrics
+cat > .metrics/ha_backup_rpi4.prom.tmp <<EOF
+# HELP backup_last_success_timestamp_seconds Unix time of the last good backup.
+# TYPE backup_last_success_timestamp_seconds gauge
+backup_last_success_timestamp_seconds{backup="ha-rpi4"} $(date +%s)
+# HELP backup_last_size_bytes Size of the last good backup.
+# TYPE backup_last_size_bytes gauge
+backup_last_size_bytes{backup="ha-rpi4"} $(stat -c %s "$f")
+EOF
+mv .metrics/ha_backup_rpi4.prom.tmp .metrics/ha_backup_rpi4.prom
+```
+
+Schedule it in DSM: Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script,
+user = the backup dir's owner, daily at 04:00, command `bash ~/bin/ha-backup-pull-rpi4.sh`. Turn on
+"send run details by email" only when the script exits abnormally, so a failed night is reported.
+`ha-backup.log` in the backup dir has one line per good run.
+
+A good run also writes `.metrics/ha_backup_rpi4.prom`. Set `textfile_dir` in
+`sites/tainan/terraform.tfvars` to that directory and apply `sites/tainan`: the site Alloy reads it
+with the textfile collector (`job="site-textfile"`) and remote-writes it to the Pi 5 Prometheus. The
+`SiteBackupStale` alert (main root, group `remote-sites`) fires when
+`backup_last_success_timestamp_seconds` is more than 26 h old and goes to the phone through the
+`ha-push` route. `SiteBackupMissing` fires when the metric has not arrived at all for 26 h (a pull
+that never succeeded, a deleted `.prom` file, or Alloy unable to read `textfile_dir`). Together
+they catch a failed pull, a stopped DSM task and a broken key alike, without any
+check from the Mac that would need a Teleport login.
+
+The archive holds `secrets.yaml` and tokens under `.storage`. Leave the backup dir's ACL as it is
+(owner only); don't chmod it. Only `ha-*.tar.gz` files are rotated, so the dated manual copies stay.
+
+To restore: stop the container, unpack `config/` over the `homeassistant_configuration` volume,
+put `tmp/recorder-backup.db` back as `home-assistant_v2.db`, start the container.
 
 ## Upgrade order
 

@@ -259,10 +259,12 @@ variable "prometheus_chart_version" {
   default = "87.19.0"
 }
 
-variable "loki_chart_version" {
-  description = "Version of loki-stack Helm chart"
+variable "loki_helm_chart_version" {
+  # Renamed from loki_chart_version when loki-stack was replaced (2026-12), so an old
+  # tfvars entry holding a loki-stack version cannot be fed to the loki chart.
+  description = "Version of Grafana's loki Helm chart (monolithic mode)"
   type        = string
-  default     = "6.40.0"
+  default     = "7.7.0"
 }
 
 # Monitoring Service Ports (NodePort)
@@ -315,8 +317,8 @@ variable "tempo_enabled" {
   default     = true
 }
 
-variable "promtail_enabled" {
-  description = "Enable Promtail log collection"
+variable "smartctl_exporter_enabled" {
+  description = "Enable smartctl_exporter for the Pi 5's NVMe SMART health"
   type        = bool
   default     = true
 }
@@ -452,11 +454,12 @@ variable "monitoring_resource_limits" {
     loki_storage_size   = string
     loki_retention      = string
 
-    # Promtail settings
-    promtail_cpu_request    = string
-    promtail_cpu_limit      = string
-    promtail_memory_request = string
-    promtail_memory_limit   = string
+    # Promtail was removed in 2026-12 (Alloy collects Pi logs). These stay
+    # optional so an older terraform.tfvars that still sets them keeps working.
+    promtail_cpu_request    = optional(string)
+    promtail_cpu_limit      = optional(string)
+    promtail_memory_request = optional(string)
+    promtail_memory_limit   = optional(string)
   })
   default = {
     # Prometheus settings
@@ -483,17 +486,11 @@ variable "monitoring_resource_limits" {
 
     # Loki settings
     loki_cpu_request    = "100m"
-    loki_cpu_limit      = "300m"
-    loki_memory_request = "128Mi"
-    loki_memory_limit   = "512Mi"
+    loki_cpu_limit      = "500m"
+    loki_memory_request = "256Mi"
+    loki_memory_limit   = "768Mi"
     loki_storage_size   = "10Gi"
     loki_retention      = "168h"
-
-    # Promtail settings
-    promtail_cpu_request    = "50m"
-    promtail_cpu_limit      = "100m"
-    promtail_memory_request = "64Mi"
-    promtail_memory_limit   = "128Mi"
   }
 }
 
@@ -539,7 +536,6 @@ variable "blackbox_http_targets" {
   type        = list(string)
   default = [
     # AI & Automation
-    "https://open-webui.rainforest.tools",
     "https://n8n.rainforest.tools",
     "https://whisper.rainforest.tools",
     "https://comfyui.rainforest.tools",
@@ -588,15 +584,16 @@ variable "velero_chart_version" {
   default     = "12.0.1"
 }
 
-variable "minio_access_key" {
-  description = "MinIO root user for Velero S3 access"
+# Garage on the Mac Mini replaced MinIO (2026-12). In rainforest-homelab:
+#   terraform output -raw garage_access_key ; terraform output -raw garage_secret_key
+variable "backup_s3_access_key" {
+  description = "Garage key id for Velero and docker-volume-backup (GK...)"
   type        = string
   sensitive   = true
-  default     = "minioadmin"
 }
 
-variable "minio_secret_key" {
-  description = "MinIO root password for Velero S3 access"
+variable "backup_s3_secret_key" {
+  description = "Garage secret key for Velero and docker-volume-backup"
   type        = string
   sensitive   = true
 }

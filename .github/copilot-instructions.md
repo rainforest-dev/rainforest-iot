@@ -43,7 +43,7 @@ kubectl get servicemonitors -n monitoring --kubeconfig ~/.kube/config-raspberryp
 ### Module Structure
 
 - **Docker modules** (`modules/homeassistant/`, `modules/pi-hole/`): Use `docker` provider, include lifecycle rules to prevent unnecessary recreation
-- **K8s modules** (`modules/prometheus-stack/`, `modules/loki-stack/`): Use `kubernetes` and `helm` providers with provider aliases
+- **K8s modules** (`modules/prometheus-stack/`, `modules/loki/`): Use `kubernetes` and `helm` providers with provider aliases
 - **Integration modules** (`modules/monitoring-integrations/`): Deploy ServiceMonitors after CRDs exist
 
 ### Critical Dependency Pattern
@@ -123,7 +123,7 @@ lifecycle {
 
 - **Prometheus** (NodePort 30090): Metrics collection with external scraping
 - **Grafana** (NodePort 30080): Dashboards via ConfigMap sidecar pattern
-- **Loki** (NodePort 30100): Log aggregation with Promtail
+- **Loki** (NodePort 30100): Log aggregation (Loki 3, gateway NodePort; Alloy ships logs)
 - **AlertManager** (NodePort 30093): Alert routing
 
 ## Development Guidelines

@@ -404,7 +404,7 @@ resource "helm_release" "prometheus_stack" {
           {
             name      = "Loki"
             type      = "loki"
-            url       = "http://loki:3100"
+            url       = "http://loki-logs:3100" # Service of the loki-logs release (modules/loki)
             access    = "proxy"
             isDefault = false
           }
@@ -500,7 +500,7 @@ resource "helm_release" "prometheus_stack" {
               {
                 # Warning severity, but each means something is broken and silent.
                 receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown\""]
+                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing\""]
               },
             ]
           }
@@ -777,6 +777,30 @@ resource "helm_release" "prometheus_stack" {
                   }
                 },
                 {
+                  alert = "VeleroBackupStale"
+                  expr  = "time() - velero_backup_last_successful_timestamp{schedule=\"velero-daily-full-backup\"} > 26 * 3600"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No good Velero k3s backup for over 26 h"
+                    description = "velero-daily-full-backup last succeeded {{ $value | humanizeDuration }} ago; Velero does not retry, so check that Garage on the Mac was reachable at the scheduled time"
+                  }
+                },
+                {
+                  alert = "VeleroBackupMissing"
+                  expr  = "absent_over_time(velero_backup_last_successful_timestamp{schedule=\"velero-daily-full-backup\"}[26h])"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No Velero backup metric for 26 h"
+                    description = "Prometheus is not scraping Velero, or Velero has no successful backup since it started"
+                  }
+                },
+                {
                   alert = "CrowdSecAcquisitionStalled"
                   expr  = "sum(rate(cs_journalctlsource_hits_total[30m])) == 0 or absent(cs_journalctlsource_hits_total)"
                   for   = "30m"
@@ -786,6 +810,18 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "CrowdSec is reading no logs"
                     description = "No journald lines reached CrowdSec for 30 minutes; local intrusion detection is blind"
+                  }
+                },
+                {
+                  alert = "TaipeiSpeedtestSlow"
+                  expr  = "max_over_time(speedtest_download_bits_per_second{site=\"\", instance=~\"raspberry-pi|mac-mini\"}[3h]) < 50e6"
+                  for   = "10m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.instance }} download below 50 Mbps for 3 h"
+                    description = "No speed test from {{ $labels.instance }} in the last 3 hours reached 50 Mbps (best {{ $value | humanize }}bps); if only the Pi is slow, its Wi-Fi link is likely stuck, so reconnect wlan0"
                   }
                 }
               ]
@@ -820,6 +856,30 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "{{ $labels.instance }} unreachable at {{ $labels.site }}"
                     description = "The site collector could not scrape node_exporter on {{ $labels.instance }} for 10 minutes"
+                  }
+                },
+                {
+                  alert = "SiteBackupStale"
+                  expr  = "time() - backup_last_success_timestamp_seconds > 26 * 3600"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No good {{ $labels.backup }} backup at {{ $labels.site }} for over 26 h"
+                    description = "The nightly {{ $labels.backup }} backup at {{ $labels.site }} last succeeded {{ $value | humanizeDuration }} ago"
+                  }
+                },
+                {
+                  alert = "SiteBackupMissing"
+                  expr  = "absent_over_time(backup_last_success_timestamp_seconds{site=\"tainan\", backup=\"ha-rpi4\"}[26h])"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No {{ $labels.backup }} backup metric from {{ $labels.site }} for 26 h"
+                    description = "backup_last_success_timestamp_seconds has not arrived: the pull never succeeded, the .prom file is gone, or the site Alloy cannot read textfile_dir"
                   }
                 },
                 {
@@ -880,6 +940,76 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "Disk {{ $labels.diskID }} at {{ $value }}°C at {{ $labels.site }}"
                     description = "Synology disk temperature above 55°C for 15 minutes"
+                  }
+                },
+                {
+                  # Early warning before DSM flips diskStatus: any reallocated, pending or
+                  # uncorrectable sector. The attribute name and device are separate SNMP series,
+                  # joined on diskSMARTInfoIndex. All four were 0 on both disks on 2026-12-10.
+                  alert = "RemoteSiteDiskSmartSectors"
+                  expr  = "(diskSMARTAttrRaw{site=~\".+\"} * on(instance, diskSMARTInfoIndex) group_left(diskSMARTAttrName) diskSMARTAttrName{diskSMARTAttrName=~\"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Reported_Uncorrect\"} * on(instance, diskSMARTInfoIndex) group_left(diskSMARTInfoDevName) diskSMARTInfoDevName) > 0"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.diskSMARTInfoDevName }} {{ $labels.diskSMARTAttrName }} = {{ $value }} at {{ $labels.site }}"
+                    description = "A NAS disk reports bad sectors; back up and plan a replacement before the RAID degrades"
+                  }
+                }
+              ]
+            },
+            {
+              # The Mac mini's Docker Desktop Kubernetes, pushed here by Grafana's k8s-monitoring
+              # chart (rainforest-homelab modules/k8s-monitoring) with cluster="rainforest-mini".
+              # Its Docker VM's memory is covered by HighMemoryUsage above, through node-exporter.
+              name = "rainforest-mini-k8s.rules"
+              rules = [
+                {
+                  alert = "MiniK8sMetricsMissing"
+                  expr  = "absent_over_time(up{cluster=\"rainforest-mini\",job=\"integrations/kubernetes/kube-state-metrics\"}[15m])"
+                  for   = "5m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No Kubernetes metrics from the Mac mini for 15 minutes"
+                    description = "kube-state-metrics on rainforest-mini stopped reporting: Docker Desktop, its Kubernetes or the k8s-monitoring collector is down, or the Mac cannot reach the Pi"
+                  }
+                },
+                {
+                  alert = "MiniPodOOMKilled"
+                  expr  = "increase(kube_pod_container_status_restarts_total{cluster=\"rainforest-mini\"}[15m]) > 0 and on(namespace, pod, container) kube_pod_container_status_last_terminated_reason{cluster=\"rainforest-mini\",reason=\"OOMKilled\"} == 1"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.namespace }}/{{ $labels.pod }} was OOM-killed on the Mac mini"
+                    description = "Container {{ $labels.container }} restarted after running out of memory; check its limit and the Docker Desktop VM memory"
+                  }
+                },
+                {
+                  alert = "MiniPodCrashLooping"
+                  expr  = "increase(kube_pod_container_status_restarts_total{cluster=\"rainforest-mini\"}[30m]) > 3"
+                  for   = "5m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.namespace }}/{{ $labels.pod }} keeps restarting on the Mac mini"
+                    description = "Container {{ $labels.container }} restarted {{ $value | humanize }} times in 30 minutes"
+                  }
+                },
+                {
+                  alert = "MiniWorkloadUnavailable"
+                  expr  = "kube_deployment_status_replicas_available{cluster=\"rainforest-mini\"} < kube_deployment_spec_replicas{cluster=\"rainforest-mini\"} or kube_statefulset_status_replicas_ready{cluster=\"rainforest-mini\"} < kube_statefulset_replicas{cluster=\"rainforest-mini\"}"
+                  for   = "15m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ $labels.namespace }}/{{ $labels.deployment }}{{ $labels.statefulset }} is not fully available on the Mac mini"
+                    description = "Fewer replicas ready than wanted for 15 minutes"
                   }
                 }
               ]

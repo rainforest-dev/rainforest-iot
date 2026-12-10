@@ -4,32 +4,32 @@ variable "image_version" {
   default     = "v2.43.0"
 }
 
-variable "minio_endpoint" {
-  description = "Mac Mini MinIO S3 endpoint as host:port (no scheme). Must be the LAN IP — Tailscale is not available inside the Pi5 Docker network."
+variable "s3_endpoint" {
+  description = "Garage S3 endpoint on the Mac Mini as host:port (no scheme). Must be the LAN IP — Tailscale is not available inside the Pi5 Docker network."
   type        = string
-  default     = "192.168.0.126:9000"
+  default     = "192.168.0.126:9002"
 }
 
-variable "minio_endpoint_proto" {
-  description = "Protocol for MinIO endpoint: http or https."
+variable "s3_endpoint_proto" {
+  description = "Protocol for the S3 endpoint: http or https."
   type        = string
   default     = "http"
 }
 
-variable "minio_bucket" {
-  description = "MinIO bucket name for Pi5 Docker volume backups"
+variable "s3_bucket" {
+  description = "Bucket for Pi5 Docker volume backups"
   type        = string
   default     = "pi5-docker-backup"
 }
 
-variable "minio_access_key" {
-  description = "MinIO root user"
+variable "s3_access_key" {
+  description = "Garage key id shared by the backup clients"
   type        = string
   sensitive   = true
 }
 
-variable "minio_secret_key" {
-  description = "MinIO root password"
+variable "s3_secret_key" {
+  description = "Garage secret key"
   type        = string
   sensitive   = true
 }

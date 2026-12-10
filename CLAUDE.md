@@ -22,6 +22,9 @@ The platform deploys IoT services (HomeAssistant, Pi-hole, Homepage, OpenSpeedTe
 # Deploy K3s cluster and system hardening
 ansible-playbook -i ansible/inventory.yml ansible/playbooks/k3s-install.yml
 
+# Upgrade K3s only (one Kubernetes minor per run; the playbook refuses a skip)
+ansible-playbook -i ansible/inventory.yml ansible/playbooks/k3s-install.yml --tags k3s-upgrade -e k3s_version=<release>
+
 # Validate infrastructure deployment
 ansible-playbook -i ansible/inventory.yml ansible/playbooks/validate-setup.yml
 
@@ -93,8 +96,9 @@ docker run --rm -v homeassistant_configuration:/source -v $(pwd):/backup alpine 
 **Layer 2 (Terraform)**:
 - `main.tf`: Orchestrates Docker services + K8s monitoring with dependencies
 - `modules/prometheus-stack/`: Production monitoring stack with CRD management
-- `modules/loki-stack/`: Centralized logging with Promtail
+- `modules/loki/`: Loki 3 (Grafana `loki` chart, monolithic); Alloy on the Pi ships Docker and pod logs (Promtail removed 2026-12)
 - `modules/monitoring-integrations/`: ServiceMonitors after CRD availability
+- `modules/smartctl-exporter/`: official smartctl_exporter chart for the Pi 5 NVMe's SMART (chart's own alerts); the NAS disks' SMART comes over SNMP (`RemoteSiteDisk*` alerts)
 - `modules/<service>/`: Docker service modules (homeassistant, pi-hole, etc.)
 
 ### Dependency Flow
@@ -129,6 +133,9 @@ Edit `terraform.tfvars` for all deployments:
 ### Security Configuration
 - Resource limits on all containers (memory, logging)
 - No privileged containers - specific capabilities only
+  - Exception: `modules/smartctl-exporter`. The official chart hardcodes `privileged: true` with the
+    host `/dev` (no value turns it off), because SMART needs raw device access that a non-privileged
+    pod cannot get. It only reads. Turn it off with `smartctl_exporter_enabled = false`.
 - Read-only mounts where possible
 - Health checks and restart policies
 
@@ -148,7 +155,7 @@ Edit `terraform.tfvars` for all deployments:
 | Prometheus | 30090 | Metrics collection and queries |
 | Grafana | 30080 | Dashboards and visualization |
 | AlertManager | 30093 | Alert management and routing |
-| Loki | 30100 | Log aggregation (internal) |
+| Loki (gateway) | 30100 | Log push and queries from outside the cluster |
 | Tempo (OTLP/HTTP) | 30418 | Trace ingest from Alloy on the Mac (LAN, unauthenticated) |
 | node_exporter (Tainan Pi 4) | 9100 | Scraped by Alloy on the NAS; IoT VLAN address, unauthenticated |
 
@@ -220,6 +227,8 @@ terraform apply    # Apply only necessary changes
 ## Security Considerations
 
 - All containers run with minimal required capabilities
+- k3s runs with `disable: [traefik]` (`ansible/templates/k3s-config.yaml.j2`): nothing used it, and the bundled
+  version lagged far behind upstream security fixes. Expose a service by its own port, not an Ingress.
 - USB device access is opt-in via `enable_usb_devices` variable
 - Logging rotation configured to prevent disk space issues
 - No hardcoded secrets - all configuration via variables

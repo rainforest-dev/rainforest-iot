@@ -32,6 +32,7 @@
 
 # Phase 1: System Preparation
 - import_playbook: playbooks/system-prep.yml
+- import_playbook: playbooks/wifi-powersave.yml
 
 # Phase 2: Security Hardening  
 - import_playbook: playbooks/system-hardening.yml

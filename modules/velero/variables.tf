@@ -9,26 +9,32 @@ variable "chart_version" {
   default     = "12.0.1"
 }
 
-variable "minio_endpoint" {
-  description = "Mac Mini MinIO S3 endpoint (LAN direct, not Tailscale)"
+variable "s3_endpoint" {
+  description = "S3 endpoint of Garage on the Mac Mini (LAN direct, not Tailscale)"
   type        = string
-  default     = "http://192.168.0.126:9000"
+  default     = "http://192.168.0.126:9002"
 }
 
-variable "minio_bucket" {
-  description = "MinIO bucket name for Velero backups"
+variable "s3_region" {
+  description = "Region the S3 server requires (Garage: garage)"
+  type        = string
+  default     = "garage"
+}
+
+variable "s3_bucket" {
+  description = "Bucket for Velero backups"
   type        = string
   default     = "velero"
 }
 
-variable "minio_access_key" {
-  description = "MinIO root user"
+variable "s3_access_key" {
+  description = "Garage key id shared by the backup clients"
   type        = string
   sensitive   = true
 }
 
-variable "minio_secret_key" {
-  description = "MinIO root password"
+variable "s3_secret_key" {
+  description = "Garage secret key"
   type        = string
   sensitive   = true
 }

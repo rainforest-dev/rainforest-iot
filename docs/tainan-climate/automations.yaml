@@ -7,20 +7,21 @@
 
 - id: closet_dehumidify_start
   alias: 衣櫥除濕 開始
-  description: Room humidity above 65% starts the AC in dry mode, unless someone is using the AC.
+  description: Room humidity above 70% for the whole last hour starts the AC in dry mode, at most twice a day.
   mode: single
   triggers:
     - trigger: numeric_state
-      entity_id: sensor.bedroom_humidity
-      above: 65
-      for: { minutes: 15 }
-    # Re-check every 30 minutes, so a run that hit the 3 h cap starts again after the cooldown.
+      entity_id: sensor.bedroom_humid_last_hour
+      above: 99
+    # Re-check every 30 minutes, so a run blocked by the rest period starts once it is over.
     - trigger: time_pattern
       minutes: /30
   conditions:
     - condition: numeric_state
-      entity_id: sensor.bedroom_humidity
-      above: 65
+      entity_id: sensor.bedroom_humid_last_hour
+      above: 99
+    - condition: template
+      value_template: "{{ states('sensor.bedroom_humidity') | is_number }}"
     # Dry mode also cools; below 20 °C it would make the room cold for little gain.
     - condition: numeric_state
       entity_id: sensor.bedroom_temperature
@@ -34,14 +35,28 @@
     - condition: state
       entity_id: input_boolean.closet_dehumidify_fault
       state: "off"
-    # One hour of rest after each run.
+    # A few long runs a day dry the walls and clothes; short frequent ones only dry the air
+    # and spend most of their power on compressor start-up.
+    - condition: numeric_state
+      entity_id: sensor.closet_dehumidify_runs_today
+      below: 2
     - condition: template
       value_template: >
-        {{ now() - states.input_boolean.closet_dehumidify.last_changed > timedelta(hours=1) }}
+        {{ now().timestamp() - state_attr('input_datetime.closet_dehumidify_last_end', 'timestamp') | float(0) > 6 * 3600 }}
   actions:
+    - variables:
+        judge: >
+          {{ 'sensor.dyson_hp09_humidity' if states('sensor.dyson_hp09_humidity') | is_number
+             else 'sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity' }}
+    - action: input_text.set_value
+      target: { entity_id: input_text.closet_dehumidify_judge }
+      data: { value: "{{ judge }}" }
     - action: input_number.set_value
       target: { entity_id: input_number.closet_dehumidify_start_humidity }
-      data: { value: "{{ states('sensor.bedroom_humidity') | float | round(0) }}" }
+      data: { value: "{{ states(judge) | float | round(0) }}" }
+    - action: input_datetime.set_datetime
+      target: { entity_id: input_datetime.closet_dehumidify_last_start }
+      data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_on
       target: { entity_id: input_boolean.closet_dehumidify }
     - action: climate.set_hvac_mode
@@ -93,6 +108,9 @@
     - action: input_number.set_value
       target: { entity_id: input_number.closet_dehumidify_start_humidity }
       data: { value: 0 }
+    - action: input_datetime.set_datetime
+      target: { entity_id: input_datetime.closet_dehumidify_last_start }
+      data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_on
       target: { entity_id: input_boolean.closet_dehumidify }
     - action: climate.set_hvac_mode
@@ -112,7 +130,7 @@
 
 - id: closet_dehumidify_stop
   alias: 衣櫥除濕 結束
-  description: Ends a run this automation started, below 55%, after 2 h (fallback) or 3 h.
+  description: Ends a run this automation started, below 55% after at least 1 h, after 2 h (fallback) or 3 h.
   mode: single
   triggers:
     - trigger: numeric_state
@@ -137,9 +155,12 @@
   actions:
     - variables:
         ran_min: >
-          {{ ((now() - states.input_boolean.closet_dehumidify.last_changed).total_seconds() / 60) | round(0) }}
+          {{ ((now().timestamp() - state_attr('input_datetime.closet_dehumidify_last_start', 'timestamp') | float(0)) / 60) | round(0) }}
         fallback: "{{ states('input_number.closet_dehumidify_start_humidity') | float(0) == 0 }}"
-        dry_enough: "{{ states('sensor.bedroom_humidity') | float(100) < 55 }}"
+        judged: >
+          {% set j = states(states('input_text.closet_dehumidify_judge')) %}
+          {{ j | float if j | is_number else 100 }}
+        dry_enough: "{{ ran_min >= 60 and judged < 55 }}"
         capped: "{{ ran_min >= 180 or (fallback and ran_min >= 120) }}"
     - condition: template
       value_template: "{{ dry_enough or capped }}"
@@ -150,18 +171,21 @@
       then:
         - action: climate.turn_off
           target: { entity_id: climate.leng_qi_ji }
+    - action: input_datetime.set_datetime
+      target: { entity_id: input_datetime.closet_dehumidify_last_end }
+      data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_off
       target: { entity_id: input_boolean.closet_dehumidify }
     # A normal run reaching the cap without getting below 55% is worth knowing about.
     - if:
         - condition: template
-          value_template: "{{ capped and not dry_enough and not fallback }}"
+          value_template: "{{ capped and judged >= 55 and not fallback }}"
       then:
         - action: notify.mobile_app_YOUR_PHONE
           data:
             title: 台南衣櫥除濕
             message: >
-              除濕 3 小時仍未降到 55%（現在 {{ states('sensor.bedroom_humidity') }}%），已關冷氣。
+              除濕 3 小時仍未降到 55%（現在 {{ judged | round(0) }}%），已關冷氣。
 
 - id: closet_dehumidify_no_progress
   alias: 衣櫥除濕 無效告警
@@ -181,9 +205,9 @@
     - condition: template
       value_template: >
         {% set start = states('input_number.closet_dehumidify_start_humidity') | float(0) %}
-        {% set now_h = states('sensor.bedroom_humidity') %}
-        {{ start > 0
-           and now() - states.input_boolean.closet_dehumidify.last_changed > timedelta(hours=1)
+        {% set now_h = states(states('input_text.closet_dehumidify_judge')) %}
+        {{ start >= 65
+           and now().timestamp() - state_attr('input_datetime.closet_dehumidify_last_start', 'timestamp') | float(0) > 3600
            and now_h | is_number and now_h | float > start - 5 }}
   actions:
     - if:
@@ -193,6 +217,9 @@
       then:
         - action: climate.turn_off
           target: { entity_id: climate.leng_qi_ji }
+    - action: input_datetime.set_datetime
+      target: { entity_id: input_datetime.closet_dehumidify_last_end }
+      data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_off
       target: { entity_id: input_boolean.closet_dehumidify }
     - action: input_boolean.turn_on
@@ -202,7 +229,7 @@
         title: 台南衣櫥除濕故障
         message: >
           除濕 1 小時，濕度只從 {{ states('input_number.closet_dehumidify_start_humidity') | int }}%
-          降到 {{ states('sensor.bedroom_humidity') }}%，已關冷氣並暫停自動除濕。
+          降到 {{ states(states('input_text.closet_dehumidify_judge')) }}%，已關冷氣並暫停自動除濕。
           檢查門窗和冷氣後，到 HA 關掉「衣櫥除濕故障」。24 小時後會自動重試。
 
 - id: closet_dehumidify_fault_reset
@@ -230,20 +257,41 @@
 
 - id: closet_dehumidify_sensor_offline
   alias: 衣櫥除濕 感測器離線
-  description: Tell the phone when no room humidity reading has arrived for 2 h (e.g. the Dyson unplugged).
+  description: Tell the phone when the Dyson, the closet sensor, or both have sent nothing for 2 h.
   mode: single
   triggers:
     - trigger: state
       entity_id: sensor.bedroom_humidity
       to: [unavailable, unknown]
       for: { hours: 2 }
+      id: all
+    - trigger: state
+      entity_id: sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity
+      to: [unavailable, unknown]
+      for: { hours: 2 }
+      id: closet
+    - trigger: state
+      entity_id: sensor.dyson_hp09_humidity
+      to: [unavailable, unknown]
+      for: { hours: 2 }
+      id: dyson
+  conditions:
+    # When everything is offline, only the "all" alert is useful.
+    - condition: template
+      value_template: "{{ trigger.id == 'all' or states('sensor.bedroom_humidity') | is_number }}"
   actions:
     - action: notify.mobile_app_YOUR_PHONE
       data:
         title: 台南衣櫥除濕
         message: >
-          房間濕度已 2 小時沒有讀數（Dyson 可能被拔掉）。
+          {% if trigger.id == 'closet' %}
+          衣櫥溫濕度計已 2 小時沒有讀數（電池或藍牙距離）。除濕暫時只看房間的 Dyson。
+          {% elif trigger.id == 'dyson' %}
+          Dyson 已 2 小時沒有讀數（可能被拔掉）。除濕暫時只看衣櫥溫濕度計，室溫改用冷氣的整數讀數。
+          {% else %}
+          房間和衣櫥都已 2 小時沒有濕度讀數。
           期間只在室外濕度超過 80% 的日子，於 14:00 定時除濕 2 小時。
+          {% endif %}
 
 - id: closet_dehumidify_handover
   alias: 衣櫥除濕 交給手動
@@ -260,5 +308,8 @@
       entity_id: input_boolean.closet_dehumidify
       state: "on"
   actions:
+    - action: input_datetime.set_datetime
+      target: { entity_id: input_datetime.closet_dehumidify_last_end }
+      data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_off
       target: { entity_id: input_boolean.closet_dehumidify }

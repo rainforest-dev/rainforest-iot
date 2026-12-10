@@ -1,9 +1,4 @@
 - "Mac Mini M4 (AI & Automation)":
-    - Open WebUI:
-        href: https://open-webui.rainforest.tools/
-        description: "AI Chat Interface with Claude & OpenAI"
-        icon: open-webui.png
-        # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
     - n8n:
         href: https://n8n.rainforest.tools/
         description: "Workflow Automation Platform"
@@ -14,16 +9,17 @@
         description: "Speech-to-Text API Service"
         icon: mdi-microphone-message
         siteMonitor: https://whisper.rainforest.tools/
+    - Bambii:
+        href: https://bambii.rainforest.tools/
+        description: "Hermes Agent"
+        icon: mdi-robot
+        # Served from the mini host (port 9119), not a homelab container: none to poll
+        siteMonitor: https://bambii.rainforest.tools/
 
 - "Mac Mini M4 (Storage & Files)":
     - MinIO Console:
         href: https://minio.rainforest.tools/
         description: "S3-Compatible Object Storage"
-        icon: minio.png
-        # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
-    - MinIO S3 API:
-        href: https://s3.rainforest.tools/
-        description: "S3 API Endpoint"
         icon: minio.png
         # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
     - Library:
@@ -38,6 +34,12 @@
         description: "Claude Code Integration"
         icon: docker.png
         siteMonitor: https://docker-mcp.rainforest.tools/.well-known/oauth-protected-resource/mcp
+    - Teleport:
+        href: https://tp.rainforest.tools/
+        description: "Secure SSH & Kubernetes Access"
+        icon: teleport.png
+        # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
+        siteMonitor: https://tp.rainforest.tools/
 
 - "Raspberry Pi 5 (IoT Platform)":
     - HomeAssistant:

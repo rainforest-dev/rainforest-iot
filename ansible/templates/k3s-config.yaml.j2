@@ -7,5 +7,10 @@ tls-san:
   - {{ san }}
 {% endfor %}
 
-# Enable built-in components for ingress support
-# Traefik (ingress) and servicelb enabled to support K8s ingress for Docker services
+# Traefik is disabled: nothing routes through it. Cloudflare Tunnel and the LAN
+# reach each service on its own port, and k3s's bundled Traefik lagged far
+# behind upstream security fixes (3.3.6 in v1.33.3, 41 advisories).
+# Disabling it after install makes k3s uninstall the chart and free 80/443.
+# servicelb stays enabled.
+disable:
+  - traefik
