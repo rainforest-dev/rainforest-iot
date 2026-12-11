@@ -4,6 +4,12 @@ variable "hostname" {
   default     = "raspberrypi-5"
 }
 
+variable "homeassistant_version" {
+  description = "Home Assistant image tag (ghcr.io/home-assistant/home-assistant)"
+  type        = string
+  default     = "2026.12.2"
+}
+
 variable "memory_limit" {
   description = "Memory limit for HomeAssistant container (MB)"
   type        = number

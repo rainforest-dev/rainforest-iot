@@ -12,8 +12,12 @@ resource "docker_volume" "homeassistant_configuration" {
   name = "homeassistant_configuration"
 }
 
+# Pinned, not :stable: the provider never re-pulls a moving tag, so :stable stayed on whatever
+# was pulled first. Bump var.homeassistant_version to upgrade; keep_locally leaves the old image
+# on the Pi for a rollback.
 resource "docker_image" "homeassistant" {
-  name = "ghcr.io/home-assistant/home-assistant:stable"
+  name         = "ghcr.io/home-assistant/home-assistant:${var.homeassistant_version}"
+  keep_locally = true
 }
 
 resource "docker_container" "homeassistant" {

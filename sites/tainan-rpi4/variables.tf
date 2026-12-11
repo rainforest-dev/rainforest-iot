@@ -6,7 +6,7 @@ variable "ssh_host" {
 
 variable "homeassistant_version" {
   type    = string
-  default = "2026.11.3"
+  default = "2026.12.2"
 }
 
 variable "shairport_version" {
