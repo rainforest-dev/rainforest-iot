@@ -61,7 +61,6 @@ resource "docker_container" "homeassistant" {
   # Environment variables for HomeAssistant
   env = [
     "TZ=${var.timezone}",
-    "HACS_ENABLED=${var.enable_hacs ? "true" : "false"}"
   ]
 
   # USB device access for Zigbee/Z-Wave dongles
@@ -172,27 +171,8 @@ resource "null_resource" "ha_vacuum_template_sensor" {
   depends_on = [null_resource.ha_prometheus_config]
 }
 
-# HACS (Home Assistant Community Store) installation
-resource "null_resource" "hacs_installation" {
-  count = var.enable_hacs ? 1 : 0
-
-  triggers = {
-    container_id = docker_container.homeassistant.id
-    hacs_enabled = var.enable_hacs
-  }
-
-  # Install HACS via native ssh (avoids Terraform SSH client exhausting MaxAuthTries
-  # when many keys are loaded in the agent — uses IdentitiesOnly with explicit key)
-  provisioner "local-exec" {
-    command = <<-BASH
-      ssh -i ${var.ssh_private_key_path} -o IdentitiesOnly=yes -o StrictHostKeyChecking=no \
-        -p ${var.ssh_port} ${var.ssh_user}@${var.hostname} \
-        "docker exec homeassistant bash -c 'if [ ! -d /config/custom_components/hacs ]; then echo Installing HACS...; cd /config && wget -O - https://get.hacs.xyz | bash -; else echo HACS already installed; fi'"
-    BASH
-  }
-
-  depends_on = [docker_container.homeassistant]
-}
+# HACS is not installed: HA 2026.11 replaced it with the built-in Marketplace integration, and
+# the HACS installer refuses to run on it. Custom integrations are managed from HA's UI.
 
 # ─── n8n event bridge (Theme A Component 2, HA side) ────────────────────────
 # Adds a rest_command HA can call, plus two ADDITIVE automations that log when

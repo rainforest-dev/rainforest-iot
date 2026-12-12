@@ -10,7 +10,6 @@ timezone = "Asia/Taipei"
 # HomeAssistant settings
 homeassistant_memory = 1024
 enable_usb_devices = false  # Set to true if using Zigbee/Z-Wave USB dongles
-enable_hacs = true          # Enable HACS (Home Assistant Community Store) installation
 
 # Homebridge settings
 homebridge_web_port = 8581  # External port for Homebridge web interface
