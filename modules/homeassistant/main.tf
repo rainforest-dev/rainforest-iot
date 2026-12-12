@@ -109,9 +109,13 @@ resource "docker_container" "homeassistant" {
   }
 }
 
+# The config writers below are keyed on what they write, not on the container: their edits live in
+# the homeassistant_configuration volume, which outlives the container, so an image upgrade or an
+# env change no longer reruns them. Each one also skips when its block is already there. After a
+# restore onto an empty volume, rerun them with -replace on each null_resource.
 resource "null_resource" "ha_prometheus_config" {
   triggers = {
-    container_id = docker_container.homeassistant.id
+    block = "prometheus:"
   }
 
   provisioner "local-exec" {
@@ -136,6 +140,8 @@ resource "null_resource" "ha_prometheus_config" {
       echo "HA prometheus config written, HA restarted"
     BASH
   }
+
+  depends_on = [docker_container.homeassistant]
 }
 
 # Inject a template sensor that exports the vacuum state as a numeric value.
@@ -146,7 +152,7 @@ resource "null_resource" "ha_prometheus_config" {
 # State mapping:  0=unknown  1=cleaning  2=returning  3=docked  4=paused  5=idle  6=error
 resource "null_resource" "ha_vacuum_template_sensor" {
   triggers = {
-    container_id = docker_container.homeassistant.id
+    marker = "roborock_state_numeric"
   }
 
   provisioner "local-exec" {
@@ -227,7 +233,6 @@ locals {
 
 resource "null_resource" "ha_n8n_bridge_config" {
   triggers = {
-    container_id = docker_container.homeassistant.id
     rest_command = local.ha_n8n_rest_command
     automations  = local.ha_n8n_bambii_automations
   }
@@ -307,8 +312,7 @@ resource "null_resource" "ha_alertmanager_push" {
   count = var.alert_webhook_id == "" ? 0 : 1
 
   triggers = {
-    container_id = docker_container.homeassistant.id
-    automation   = local.ha_alert_automation
+    automation = local.ha_alert_automation
   }
 
   provisioner "local-exec" {
@@ -479,8 +483,7 @@ resource "null_resource" "ha_iphone_network_sensor" {
   count = var.iphone_entity_prefix == "" ? 0 : 1
 
   triggers = {
-    container_id = docker_container.homeassistant.id
-    sensor       = local.ha_iphone_network_sensor
+    sensor = local.ha_iphone_network_sensor
   }
 
   provisioner "local-exec" {
