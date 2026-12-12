@@ -1,0 +1,75 @@
+{
+  "title": "臥室 e-ink",
+  "views": [
+    {
+      "title": "臥室",
+      "path": "home",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            { "type": "heading", "heading": "今天" },
+            { "type": "clock", "clock_size": "large", "show_seconds": false, "grid_options": { "columns": "full" } },
+            {
+              "type": "weather-forecast",
+              "entity": "weather.forecast_home",
+              "forecast_type": "daily",
+              "show_current": true,
+              "show_forecast": true,
+              "grid_options": { "columns": "full" }
+            },
+            { "type": "tile", "entity": "sensor.waze_home_tai_bei_che_zhan", "name": "到台北車站" }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            { "type": "heading", "heading": "臥室" },
+            { "type": "tile", "entity": "sensor.hub_2_71e6_temperature", "name": "溫度" },
+            { "type": "tile", "entity": "sensor.hub_2_71e6_humidity", "name": "濕度" },
+            {
+              "type": "tile",
+              "entity": "cover.curtain_3_fe70",
+              "name": "窗簾 FE70",
+              "features": [{ "type": "cover-open-close" }],
+              "grid_options": { "columns": "full" }
+            },
+            {
+              "type": "tile",
+              "entity": "cover.curtain_3_25c9",
+              "name": "窗簾 25C9",
+              "features": [{ "type": "cover-open-close" }],
+              "grid_options": { "columns": "full" }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            { "type": "heading", "heading": "作息" },
+            { "type": "tile", "entity": "input_datetime.wake_alarm_time", "name": "起床" },
+            { "type": "tile", "entity": "input_boolean.wake_alarm_enabled", "name": "起床鬧鐘" },
+            { "type": "tile", "entity": "input_boolean.wake_alarm_weekdays_only", "name": "只在平日" },
+            { "type": "tile", "entity": "input_boolean.bedtime_reminder", "name": "睡前提醒" },
+            { "type": "tile", "entity": "input_datetime.sleep_podcast_time", "name": "冥想" },
+            { "type": "tile", "entity": "input_boolean.sleep_podcast_enabled", "name": "睡前冥想" },
+            { "type": "tile", "entity": "script.bambii_music_on", "name": "伴伴音樂" },
+            { "type": "tile", "entity": "script.bambii_music_off", "name": "停止音樂" }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            { "type": "heading", "heading": "家裡" },
+            { "type": "tile", "entity": "person.rainforest" },
+            { "type": "tile", "entity": "person.ting_yang" },
+            { "type": "tile", "entity": "vacuum.roborock_qrevo_c_pro", "name": "掃地機", "grid_options": { "columns": "full" } },
+            { "type": "todo-list", "entity": "todo.shopping_list", "title": "購物清單", "hide_create": true, "grid_options": { "columns": "full" } }
+          ]
+        }
+      ]
+    }
+  ]
+}
