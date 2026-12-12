@@ -131,7 +131,6 @@ echo "AlertManager: http://raspberrypi-5.local:30093"
 ```hcl
 # Layer control
 enable_k8s_cluster = true   # Enable Kubernetes monitoring
-enable_hacs = true          # Enable HACS for HomeAssistant
 enable_prometheus = true    # Enable Prometheus monitoring stack
 enable_loki = true          # Enable Loki logging stack
 

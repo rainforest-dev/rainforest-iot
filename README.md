@@ -126,10 +126,8 @@ ansible-playbook -i ansible/inventory-wol.yml ansible/playbooks/setup-homebridge
 
 1. Access HomeAssistant at `http://your-pi-hostname:8123`
 2. Complete initial setup
-3. **HACS Installation**: Automatically installed when `enable_hacs = true` (default)
-   - Navigate to Settings → Devices & Services
-   - Add HACS integration and authenticate with GitHub
-   - See [docs/homeassistant-hacs-setup.md](docs/homeassistant-hacs-setup.md) for details
+3. **Custom integrations**: use the built-in Marketplace integration (HA 2026.11 and later),
+   which replaced HACS. Terraform no longer installs HACS.
 
 ### Homebridge
 
@@ -154,7 +152,6 @@ For Zigbee/Z-Wave dongles, set in `terraform.tfvars`:
 
 ```hcl
 enable_usb_devices = true
-enable_hacs = true  # Enable HACS installation (default)
 ```
 
 ## Maintenance
