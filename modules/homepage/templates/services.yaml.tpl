@@ -17,11 +17,6 @@
         siteMonitor: https://bambii.rainforest.tools/
 
 - "Mac Mini M4 (Storage & Files)":
-    - MinIO Console:
-        href: https://minio.rainforest.tools/
-        description: "S3-Compatible Object Storage"
-        icon: minio.png
-        # K8s-managed: container name changes on every pod restart, omitted to avoid stale "not found"
     - Library:
         href: https://library.rainforest.tools/
         description: "Books, Notebooks & Reading Room"
