@@ -540,7 +540,8 @@ variable "blackbox_http_targets" {
     "https://calibre.rainforest.tools",
     "https://rss.rainforest.tools",
     # Infrastructure & Storage
-    "https://minio.rainforest.tools",
+    # minio.rainforest.tools is gone: MinIO was retired for Garage on 2026-12-12
+    # (rainforest-homelab), and Garage's S3 has no public route to probe.
     # NOTE: docker-mcp is intentionally absent — its OAuth Worker serves no root
     # handler, so "/" always 404s. It is probed by the blackbox-mcp job instead,
     # which hits /.well-known/oauth-authorization-server and returns 200.
