@@ -19,6 +19,15 @@ input_number:
     step: 1
     unit_of_measurement: "%"
     mode: box
+  # Lowest reading of the judge sensor during the run. A run whose lowest reading never got
+  # under 55% is a fault; one that got there and rebounded is not.
+  closet_dehumidify_min_humidity:
+    name: 衣櫥除濕最低濕度
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
 
 input_text:
   # The sensor a run is judged by: the Dyson when it was online at the start, else the

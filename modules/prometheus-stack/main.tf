@@ -500,7 +500,7 @@ resource "helm_release" "prometheus_stack" {
               {
                 # Warning severity, but each means something is broken and silent.
                 receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing\""]
+                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing\""]
               },
             ]
           }
@@ -904,6 +904,33 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "Tainan HiNet line below 350 Mbps"
                     description = "No speed test in the last 3 hours reached 350 Mbps on the 500/500 plan"
+                  }
+                },
+                {
+                  # The closet automation ends every dry run within 1 h. This runs on the
+                  # Pi 5 in Taipei and pages through the Taipei HA, so it still works when
+                  # the Tainan Pi 4 or its HA is down.
+                  alert = "TainanACDryTooLong"
+                  expr  = "min_over_time(hass_climate_mode{site=\"tainan\", entity=\"climate.leng_qi_ji\", mode=\"dry\"}[90m]) == 1"
+                  for   = "5m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Tainan AC in dry mode for over 90 minutes"
+                    description = "climate.leng_qi_ji has been in dry mode for 90 minutes; the closet automation should have stopped it within 1 hour"
+                  }
+                },
+                {
+                  alert = "TainanHAMetricsMissing"
+                  expr  = "up{job=\"homeassistant\", site=\"tainan\"} == 0 or absent_over_time(hass_climate_mode{site=\"tainan\", entity=\"climate.leng_qi_ji\"}[15m])"
+                  for   = "15m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No Home Assistant metrics from Tainan"
+                    description = "The NAS collector cannot scrape the Tainan HA, or it stopped exporting the AC: the closet automation may be down, and an AC it started is not being watched"
                   }
                 },
                 {

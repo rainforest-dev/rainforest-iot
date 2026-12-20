@@ -54,6 +54,9 @@
     - action: input_number.set_value
       target: { entity_id: input_number.closet_dehumidify_start_humidity }
       data: { value: "{{ states(judge) | float | round(0) }}" }
+    - action: input_number.set_value
+      target: { entity_id: input_number.closet_dehumidify_min_humidity }
+      data: { value: "{{ states(judge) | float | round(0) }}" }
     - action: input_datetime.set_datetime
       target: { entity_id: input_datetime.closet_dehumidify_last_start }
       data: { timestamp: "{{ now().timestamp() }}" }
@@ -65,11 +68,12 @@
     - delay: { seconds: 30 }
     - action: climate.set_temperature
       target: { entity_id: climate.leng_qi_ji }
-      # 2 °C under the room, at least 22 °C. At the room's own temperature the compressor
-      # idles and the fan blows the coil's water back into the room (seen 2026-11-27).
+      # 2 °C under the room, at least 18 °C. At the room's own temperature the compressor
+      # idles and the fan blows the coil's water back into the room (seen 2026-11-27);
+      # closet_dehumidify_setpoint keeps it 2 °C under as the room cools.
       data:
         temperature: >
-          {{ [22, (states('sensor.bedroom_temperature') | float(26) - 2) | round(0) | int] | max }}
+          {{ [18, (states('sensor.bedroom_temperature') | float(26) - 2) | round(0) | int] | max }}
     # 乾燥防霉 is a flag stored in the AC: once on, every power-off blows the coil dry.
     # The switch is only available while the AC is on, hence here and not at stop.
     - action: switch.turn_on
@@ -78,7 +82,7 @@
 
 - id: closet_dehumidify_fallback
   alias: 衣櫥除濕 備援排程
-  description: With no room humidity reading for 2 h, a humid day still gets one 2 h dry run at 14:00.
+  description: With no room humidity reading for 2 h, a humid day still gets one 1 h dry run at 14:00.
   mode: single
   triggers:
     - trigger: time
@@ -104,7 +108,7 @@
       entity_id: input_boolean.closet_dehumidify_fault
       state: "off"
   actions:
-    # 0 tells the stop automation this run has no humidity to judge it by: it ends at 2 h.
+    # 0 tells the stop automation this run has no humidity to judge it by: it ends at the 1 h cap.
     - action: input_number.set_value
       target: { entity_id: input_number.closet_dehumidify_start_humidity }
       data: { value: 0 }
@@ -119,32 +123,83 @@
     - delay: { seconds: 30 }
     - action: climate.set_temperature
       target: { entity_id: climate.leng_qi_ji }
-      # 2 °C under the room, at least 22 °C. At the room's own temperature the compressor
-      # idles and the fan blows the coil's water back into the room (seen 2026-11-27).
+      # 2 °C under the room, at least 18 °C. At the room's own temperature the compressor
+      # idles and the fan blows the coil's water back into the room (seen 2026-11-27);
+      # closet_dehumidify_setpoint keeps it 2 °C under as the room cools.
       data:
         temperature: >
-          {{ [22, (states('sensor.bedroom_temperature') | float(26) - 2) | round(0) | int] | max }}
+          {{ [18, (states('sensor.bedroom_temperature') | float(26) - 2) | round(0) | int] | max }}
     - action: switch.turn_on
       target: { entity_id: switch.leng_qi_ji_gan_zao_fang_mei }
       continue_on_error: true
 
+- id: closet_dehumidify_setpoint
+  alias: 衣櫥除濕 調整溫度
+  description: Every 10 minutes keep the dry setpoint 2 °C under the room, at least 18 °C, so the compressor keeps running as the room cools.
+  mode: single
+  # 2026-12-19: started at 23 °C with the room at 25 °C; 15 minutes later the room was 22 °C,
+  # under the setpoint, the compressor stopped and humidity climbed from 51% back to 71%.
+  triggers:
+    - trigger: time_pattern
+      minutes: /10
+  conditions:
+    - condition: state
+      entity_id: input_boolean.closet_dehumidify
+      state: "on"
+    - condition: state
+      entity_id: climate.leng_qi_ji
+      state: dry
+    - condition: template
+      value_template: "{{ states('sensor.bedroom_temperature') | is_number }}"
+  actions:
+    - variables:
+        want: "{{ [18, (states('sensor.bedroom_temperature') | float - 2) | round(0) | int] | max }}"
+    # Only call the cloud API when the setpoint actually changes.
+    - condition: template
+      value_template: "{{ state_attr('climate.leng_qi_ji', 'temperature') | float(0) != want | float }}"
+    - action: climate.set_temperature
+      target: { entity_id: climate.leng_qi_ji }
+      data: { temperature: "{{ want }}" }
+
+- id: closet_dehumidify_track_min
+  alias: 衣櫥除濕 記錄最低濕度
+  description: Keeps the lowest humidity the judge sensor reached during a run, which decides a fault.
+  mode: queued
+  max: 10
+  triggers:
+    - trigger: state
+      entity_id:
+        - sensor.dyson_hp09_humidity
+        - sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity
+  conditions:
+    - condition: state
+      entity_id: input_boolean.closet_dehumidify
+      state: "on"
+    - condition: template
+      value_template: >
+        {{ trigger.entity_id == states('input_text.closet_dehumidify_judge')
+           and trigger.to_state.state | is_number
+           and trigger.to_state.state | float < states('input_number.closet_dehumidify_min_humidity') | float(100) }}
+  actions:
+    - action: input_number.set_value
+      target: { entity_id: input_number.closet_dehumidify_min_humidity }
+      data: { value: "{{ trigger.to_state.state | float | round(0) }}" }
+
 - id: closet_dehumidify_stop
   alias: 衣櫥除濕 結束
-  description: Ends a run this automation started, below 55% after at least 1 h, after 2 h (fallback) or 3 h.
+  description: Ends a run this automation started, at 55% (after 20 min), at 19 °C, or at the 1 h cap; a run that never reached 55% raises the fault.
   mode: single
   triggers:
     - trigger: numeric_state
-      entity_id: sensor.bedroom_humidity
+      entity_id:
+        - sensor.dyson_hp09_humidity
+        - sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity
       below: 55
-      for: { minutes: 10 }
+      for: { minutes: 5 }
     - trigger: state
       entity_id: input_boolean.closet_dehumidify
       to: "on"
-      for: { hours: 2 }
-    - trigger: state
-      entity_id: input_boolean.closet_dehumidify
-      to: "on"
-      for: { hours: 3 }
+      for: { hours: 1 }
     # HA drops the timers above on a restart or reload, so re-check every 10 minutes.
     - trigger: time_pattern
       minutes: /10
@@ -156,14 +211,23 @@
     - variables:
         ran_min: >
           {{ ((now().timestamp() - state_attr('input_datetime.closet_dehumidify_last_start', 'timestamp') | float(0)) / 60) | round(0) }}
-        fallback: "{{ states('input_number.closet_dehumidify_start_humidity') | float(0) == 0 }}"
+        start_h: "{{ states('input_number.closet_dehumidify_start_humidity') | float(0) }}"
+        fallback: "{{ start_h == 0 }}"
         judged: >
           {% set j = states(states('input_text.closet_dehumidify_judge')) %}
           {{ j | float if j | is_number else 100 }}
-        dry_enough: "{{ ran_min >= 60 and judged < 55 }}"
-        capped: "{{ ran_min >= 180 or (fallback and ran_min >= 120) }}"
+        min_h: "{{ states('input_number.closet_dehumidify_min_humidity') | float(100) }}"
+        room: "{{ states('sensor.bedroom_temperature') | float(99) }}"
+        # 20 minutes first, so a run started by the damp closet is not ended at once by a
+        # room sensor that was already near 55%.
+        dry_enough: "{{ not fallback and ran_min >= 20 and judged < 55 }}"
+        too_cold: "{{ room < 19 }}"
+        capped: "{{ ran_min >= 60 }}"
+        # Judged on the lowest reading, not the last: on 2026-12-19 a run reached 51% and
+        # then rebounded, which is a setpoint problem, not a failed AC.
+        fault: "{{ capped and not dry_enough and not fallback and start_h >= 65 and min_h >= 55 }}"
     - condition: template
-      value_template: "{{ dry_enough or capped }}"
+      value_template: "{{ dry_enough or too_cold or capped }}"
     - if:
         - condition: state
           entity_id: climate.leng_qi_ji
@@ -176,61 +240,24 @@
       data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_off
       target: { entity_id: input_boolean.closet_dehumidify }
-    # A normal run reaching the cap without getting below 55% is worth knowing about.
-    - if:
-        - condition: template
-          value_template: "{{ capped and judged >= 55 and not fallback }}"
-      then:
-        - action: notify.mobile_app_YOUR_PHONE
-          data:
-            title: 台南衣櫥除濕
-            message: >
-              除濕 3 小時仍未降到 55%（現在 {{ judged | round(0) }}%），已關冷氣。
-
-- id: closet_dehumidify_no_progress
-  alias: 衣櫥除濕 無效告警
-  description: An hour in, humidity has not dropped 5 points from the start, so stop and flag a fault.
-  mode: single
-  triggers:
-    - trigger: state
-      entity_id: input_boolean.closet_dehumidify
-      to: "on"
-      for: { hours: 1 }
-    - trigger: time_pattern
-      minutes: /10
-  conditions:
-    - condition: state
-      entity_id: input_boolean.closet_dehumidify
-      state: "on"
-    - condition: template
-      value_template: >
-        {% set start = states('input_number.closet_dehumidify_start_humidity') | float(0) %}
-        {% set now_h = states(states('input_text.closet_dehumidify_judge')) %}
-        {{ start >= 65
-           and now().timestamp() - state_attr('input_datetime.closet_dehumidify_last_start', 'timestamp') | float(0) > 3600
-           and now_h | is_number and now_h | float > start - 5 }}
-  actions:
-    - if:
-        - condition: state
-          entity_id: climate.leng_qi_ji
-          state: dry
-      then:
-        - action: climate.turn_off
-          target: { entity_id: climate.leng_qi_ji }
-    - action: input_datetime.set_datetime
-      target: { entity_id: input_datetime.closet_dehumidify_last_end }
-      data: { timestamp: "{{ now().timestamp() }}" }
-    - action: input_boolean.turn_off
-      target: { entity_id: input_boolean.closet_dehumidify }
-    - action: input_boolean.turn_on
-      target: { entity_id: input_boolean.closet_dehumidify_fault }
-    - action: notify.mobile_app_YOUR_PHONE
-      data:
-        title: 台南衣櫥除濕故障
-        message: >
-          除濕 1 小時，濕度只從 {{ states('input_number.closet_dehumidify_start_humidity') | int }}%
-          降到 {{ states(states('input_text.closet_dehumidify_judge')) }}%，已關冷氣並暫停自動除濕。
-          檢查門窗和冷氣後，到 HA 關掉「衣櫥除濕故障」。24 小時後會自動重試。
+    - choose:
+        - conditions: "{{ fault }}"
+          sequence:
+            - action: input_boolean.turn_on
+              target: { entity_id: input_boolean.closet_dehumidify_fault }
+            - action: notify.mobile_app_YOUR_PHONE
+              data:
+                title: 台南衣櫥除濕故障
+                message: >
+                  除濕 1 小時，濕度從 {{ start_h | int }}% 最低只到 {{ min_h | int }}%，沒降到 55%，
+                  已關冷氣並暫停自動除濕。檢查門窗和冷氣後，到 HA 關掉「衣櫥除濕故障」。24 小時後會自動重試。
+        - conditions: "{{ capped and not dry_enough and not fallback and judged >= 55 }}"
+          sequence:
+            - action: notify.mobile_app_YOUR_PHONE
+              data:
+                title: 台南衣櫥除濕
+                message: >
+                  除濕 1 小時到上限，已關冷氣。最低 {{ min_h | int }}%，現在 {{ judged | round(0) }}%。
 
 - id: closet_dehumidify_fault_reset
   alias: 衣櫥除濕 故障重置
