@@ -192,12 +192,11 @@ resource "docker_container" "homepage" {
   memory      = var.memory_limit
   memory_swap = var.memory_limit * 2
 
-  # Lifecycle management - recreate when config or kubeconfig updater runs
+  # No replace_triggered_by on the updaters: Homepage rereads services.yaml, docker.yaml and
+  # kubernetes.yaml (and the kubeconfig) from /app/config on every request, so a config edit
+  # shows after a page refresh without recreating this container. depends_on above still makes
+  # the updaters write the volume before a first start.
   lifecycle {
-    replace_triggered_by = [
-      docker_container.config_updater.id,
-      docker_container.kubeconfig_updater.id,
-    ]
     # Docker reads back network_mode="bridge" (its default) after creation.
     # healthcheck intervals are normalised by Docker ("30s" → "30s" but may drift).
     # Ignoring these prevents forced replacement on every plan.
