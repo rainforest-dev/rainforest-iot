@@ -468,83 +468,6 @@
       "gridPos": {
         "h": 3,
         "w": 4,
-        "x": 0,
-        "y": 9
-      },
-      "id": 11,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "textMode": "value_and_name"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "probe_success{instance=\"https://minio.rainforest.tools\"}",
-          "instant": true,
-          "legendFormat": ""
-        }
-      ],
-      "title": "MinIO",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [
-            {
-              "options": {
-                "0": {
-                  "color": "red",
-                  "index": 0,
-                  "text": "DOWN"
-                },
-                "1": {
-                  "color": "green",
-                  "index": 1,
-                  "text": "UP"
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "noValue": "NO DATA",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 3,
-        "w": 4,
         "x": 4,
         "y": 9
       },
@@ -838,14 +761,6 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "probe_duration_seconds{instance=\"https://minio.rainforest.tools\"} * 1000",
-          "legendFormat": "MinIO"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
           "expr": "probe_duration_seconds{instance=\"https://docker-mcp.rainforest.tools\"} * 1000",
           "legendFormat": "Docker MCP"
         },
@@ -971,15 +886,6 @@
           "expr": "avg_over_time(probe_success{instance=\"https://rss.rainforest.tools\"}[7d]) * 100",
           "instant": true,
           "legendFormat": "RSS Manager"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "avg_over_time(probe_success{instance=\"https://minio.rainforest.tools\"}[7d]) * 100",
-          "instant": true,
-          "legendFormat": "MinIO"
         },
         {
           "datasource": {

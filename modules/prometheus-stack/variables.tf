@@ -230,7 +230,6 @@ variable "blackbox_http_targets" {
     "https://bambii.rainforest.tools",
     # Infrastructure
     "https://whisper.rainforest.tools",
-    "https://minio.rainforest.tools",
   ]
 }
 
