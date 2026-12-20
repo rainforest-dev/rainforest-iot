@@ -20,6 +20,7 @@ Terraform does not apply the YAML here. Keep these copies in sync with `/config`
 | `sensor.dyson_hp09_humidity`, `_temperature` | Room humidity and temperature. `state_class: measurement`, so HA keeps hourly long-term statistics indefinitely. |
 | `sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity`, `_temperature`, `_battery` | SwitchBot Indoor/Outdoor Thermo-Hygrometer inside the closet (BLE, `switchbot` integration, no hub), added 2026-12-02. Received by the Pi 4's own Bluetooth at about -51 dBm. |
 | `climate.leng_qi_ji` | Modes `cool, dry, fan_only, auto, heat, off`. Reports indoor temperature, no humidity, no target humidity: dry mode only takes a temperature. |
+| `number.leng_qi_ji_ding_shi_guan_ji` (定時關機) | The AC's own off-timer, minutes 0-1440 (read `0x0C`, set `0x8C`). Unavailable while the AC is off. Each run sets 90, so the AC stops even if HA goes down mid-run; handover sets it back to 0. |
 | `switch.leng_qi_ji_gan_zao_fang_mei` (乾燥防霉) | Command `0x17`, a flag stored in the AC: once on, every power-off runs the fan to dry the coil. The integration marks it `unavailable` whenever the AC is off, which is normal. |
 | `sensor.dehumidifier_humidity`, `humidifier.bedroom_dehumidifier` | The LG dehumidifier on the ThinQ account. It is at another house, not here; left out of the automations and of Prometheus. |
 

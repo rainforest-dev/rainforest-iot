@@ -79,6 +79,14 @@
     - action: switch.turn_on
       target: { entity_id: switch.leng_qi_ji_gan_zao_fang_mei }
       continue_on_error: true
+    # The AC's own off-timer (command 0x8C, minutes), so the AC stops even if HA or the Pi 4
+    # goes down mid-run. The entity is unavailable while the AC is off, so wait for it.
+    - wait_template: "{{ states('number.leng_qi_ji_ding_shi_guan_ji') | is_number }}"
+      timeout: { minutes: 2 }
+    - action: number.set_value
+      target: { entity_id: number.leng_qi_ji_ding_shi_guan_ji }
+      data: { value: 90 }
+      continue_on_error: true
 
 - id: closet_dehumidify_fallback
   alias: 衣櫥除濕 備援排程
@@ -131,6 +139,14 @@
           {{ [18, (states('sensor.bedroom_temperature') | float(26) - 2) | round(0) | int] | max }}
     - action: switch.turn_on
       target: { entity_id: switch.leng_qi_ji_gan_zao_fang_mei }
+      continue_on_error: true
+    # The AC's own off-timer (command 0x8C, minutes), so the AC stops even if HA or the Pi 4
+    # goes down mid-run. The entity is unavailable while the AC is off, so wait for it.
+    - wait_template: "{{ states('number.leng_qi_ji_ding_shi_guan_ji') | is_number }}"
+      timeout: { minutes: 2 }
+    - action: number.set_value
+      target: { entity_id: number.leng_qi_ji_ding_shi_guan_ji }
+      data: { value: 90 }
       continue_on_error: true
 
 - id: closet_dehumidify_setpoint
@@ -340,3 +356,8 @@
       data: { timestamp: "{{ now().timestamp() }}" }
     - action: input_boolean.turn_off
       target: { entity_id: input_boolean.closet_dehumidify }
+    # Someone else is using the AC now: cancel the 90-minute off-timer the run set.
+    - action: number.set_value
+      target: { entity_id: number.leng_qi_ji_ding_shi_guan_ji }
+      data: { value: 0 }
+      continue_on_error: true
