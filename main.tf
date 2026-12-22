@@ -53,9 +53,6 @@ module "homeassistant" {
   # Companion app entity prefix; feeds the iPhone Network Type sensor.
   iphone_entity_prefix = "rainforests_iphone"
 
-  # Phones that count for the 有人在家 switch in Google Home; add the second phone here.
-  presence_trackers = ["device_tracker.rainforests_iphone"]
-
 }
 
 module "music_assistant" {

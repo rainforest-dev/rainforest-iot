@@ -72,9 +72,3 @@ variable "iphone_entity_prefix" {
   type        = string
   default     = ""
 }
-
-variable "presence_trackers" {
-  description = "Companion app phone trackers that count as someone being home (switch.anyone_home in Google Home). Phones only: a tablet left at home would keep it on. Empty skips the Google Home writer."
-  type        = list(string)
-  default     = []
-}
