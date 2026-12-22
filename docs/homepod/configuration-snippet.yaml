@@ -5,6 +5,12 @@ input_boolean:
   sleep_podcast_enabled:
     name: Sleep Meditation Schedule
     icon: mdi:meditation
+  sleep_meditation:
+    name: Sleep Meditation
+    icon: mdi:meditation
+  good_morning:
+    name: Good Morning
+    icon: mdi:weather-sunny
   wake_alarm_enabled:
     name: Wake Alarm Schedule
     icon: mdi:alarm
@@ -16,6 +22,15 @@ input_text:
   leave_reminder_announced:
     name: 該出門提醒已播
     max: 255
+  sleep_podcast_pick:
+    name: Sleep Meditation Pick
+    max: 255
+  sleep_podcast_pick_title:
+    name: Sleep Meditation Pick Title
+    max: 255
+  bedtime_reminder_message:
+    name: 睡前提醒內容
+    max: 255
 
 input_datetime:
   sleep_podcast_time:
@@ -26,9 +41,29 @@ input_datetime:
     name: Wake Alarm Time
     has_date: false
     has_time: true
+  bedtime_reminder_time:
+    name: 睡前提醒時間
+    has_date: false
+    has_time: true
+  sleep_log_bedtime:
+    name: Sleep Log Bedtime
+    has_date: true
+    has_time: true
+  sleep_log_waketime:
+    name: Sleep Log Wake Time
+    has_date: true
+    has_time: true
 
 rest_command:
   sleep_podcast_feed:
     url: "https://feed.firstory.me/rss/user/ckgk7ej6h3uud081394y4caub"
     method: GET
     timeout: 20
+
+input_number:
+  sleep_podcast_volume:
+    name: Sleep Meditation Volume
+    min: 0.05
+    max: 0.6
+    step: 0.05
+    mode: slider

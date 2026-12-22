@@ -96,10 +96,10 @@
 
 - id: bedtime_reminder
   alias: "睡前提醒 22:30"
-  description: "22:30 starts the no-blue-light half hour before 23:00; input_boolean.bedtime_reminder pauses it"
+  description: "Announce the bedtime reminder at input_datetime.bedtime_reminder_time; input_boolean.bedtime_reminder pauses it"
   trigger:
     - platform: time
-      at: "22:30:00"
+      at: input_datetime.bedtime_reminder_time
   condition:
     - condition: state
       entity_id: input_boolean.bedtime_reminder
@@ -136,4 +136,69 @@
       value_template: "{{ is_state('input_boolean.wake_alarm_weekdays_only', 'off') or now().isoweekday() <= 5 }}"
   action:
     - action: script.wake_alarm
+  mode: single
+
+- id: sleep_meditation_switch_on
+  alias: "Sleep Meditation — Start when switch turns on"
+  description: "Google Home shows scripts only as voice scenes, so this switch gives Sleep Meditation a tile"
+  trigger:
+    - platform: state
+      entity_id: input_boolean.sleep_meditation
+      from: "off"
+      to: "on"
+  condition:
+    - condition: state
+      entity_id: script.sleep_podcast
+      state: "off"
+  action:
+    - action: script.turn_on
+      target:
+        entity_id: script.sleep_podcast
+  mode: single
+
+- id: sleep_meditation_switch_off
+  alias: "Sleep Meditation — Stop when switch turns off"
+  trigger:
+    - platform: state
+      entity_id: input_boolean.sleep_meditation
+      from: "on"
+      to: "off"
+  condition:
+    - condition: state
+      entity_id: script.sleep_podcast
+      state: "on"
+  action:
+    - action: media_player.media_stop
+      target:
+        entity_id: media_player.bedroom_2
+  mode: single
+
+- id: sleep_meditation_switch_sync
+  alias: "Sleep Meditation — Mirror the script on the switch"
+  trigger:
+    - platform: state
+      entity_id: script.sleep_podcast
+      to:
+        - "on"
+        - "off"
+  action:
+    - action: "input_boolean.turn_{{ trigger.to_state.state }}"
+      target:
+        entity_id: input_boolean.sleep_meditation
+  mode: queued
+
+- id: good_morning_switch
+  alias: "Good Morning — Run when switch turns on"
+  trigger:
+    - platform: state
+      entity_id: input_boolean.good_morning
+      from: "off"
+      to: "on"
+  action:
+    - action: script.good_morning
+    - delay:
+        seconds: 2
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.good_morning
   mode: single
