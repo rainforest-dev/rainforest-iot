@@ -390,7 +390,7 @@ sleep_podcast:
                        | default(states('input_text.sleep_podcast_pick') if was_pressed else '', true) }}
               - if:
                   - condition: template
-                    value_template: "{{ next_url != '' }}"
+                    value_template: "{{ next_url.startswith('https://m.cdn.firstory.me/') }}"
                 then:
                   - action: music_assistant.play_media
                     target:
