@@ -28,21 +28,7 @@
           "cards": [
             { "type": "heading", "heading": "臥室" },
             { "type": "tile", "entity": "sensor.hub_2_71e6_temperature", "name": "溫度" },
-            { "type": "tile", "entity": "sensor.hub_2_71e6_humidity", "name": "濕度" },
-            {
-              "type": "tile",
-              "entity": "cover.curtain_3_fe70",
-              "name": "窗簾 FE70",
-              "features": [{ "type": "cover-open-close" }],
-              "grid_options": { "columns": "full" }
-            },
-            {
-              "type": "tile",
-              "entity": "cover.curtain_3_25c9",
-              "name": "窗簾 25C9",
-              "features": [{ "type": "cover-open-close" }],
-              "grid_options": { "columns": "full" }
-            }
+            { "type": "tile", "entity": "sensor.hub_2_71e6_humidity", "name": "濕度" }
           ]
         },
         {
