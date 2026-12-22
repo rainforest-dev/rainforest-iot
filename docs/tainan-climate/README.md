@@ -5,7 +5,8 @@ in that room, so the Panasonic AC (`climate.leng_qi_ji`, CS-QX50FA2, `panasonic_
 does the drying, driven by the Dyson HP09's humidity sensor.
 
 ```
-humidity > 70% for 1 h → AC dry mode 2 °C under the room (min 22 °C) → ≥ 1 h and < 55%, or 3 h → AC off → 乾燥防霉 dries the coil
+humidity > 70% for 1 h → AC dry mode 2 °C under the room (min 18 °C, re-set every 10 min)
+→ < 55% (after 20 min), room < 19 °C, or 1 h → AC off → 乾燥防霉 dries the coil
 at most 2 runs a day, 6 h apart
 ```
 
@@ -19,6 +20,7 @@ Terraform does not apply the YAML here. Keep these copies in sync with `/config`
 | `sensor.dyson_hp09_humidity`, `_temperature` | Room humidity and temperature. `state_class: measurement`, so HA keeps hourly long-term statistics indefinitely. |
 | `sensor.bedroom_indoor_outdoor_thermo_hygrometer_3281_humidity`, `_temperature`, `_battery` | SwitchBot Indoor/Outdoor Thermo-Hygrometer inside the closet (BLE, `switchbot` integration, no hub), added 2026-12-02. Received by the Pi 4's own Bluetooth at about -51 dBm. |
 | `climate.leng_qi_ji` | Modes `cool, dry, fan_only, auto, heat, off`. Reports indoor temperature, no humidity, no target humidity: dry mode only takes a temperature. |
+| `number.leng_qi_ji_ding_shi_guan_ji` (定時關機) | The AC's own off-timer, minutes 0-1440 (read `0x0C`, set `0x8C`). Unavailable while the AC is off. Each run sets 90, so the AC stops even if HA goes down mid-run; handover sets it back to 0. |
 | `switch.leng_qi_ji_gan_zao_fang_mei` (乾燥防霉) | Command `0x17`, a flag stored in the AC: once on, every power-off runs the fan to dry the coil. The integration marks it `unavailable` whenever the AC is off, which is normal. |
 | `sensor.dehumidifier_humidity`, `humidifier.bedroom_dehumidifier` | The LG dehumidifier on the ThinQ account. It is at another house, not here; left out of the automations and of Prometheus. |
 
@@ -44,22 +46,28 @@ than the room, and the Dyson being unplugged no longer stops them), and
   compressor idles and humidity climbs back), and turns 乾燥防霉 on while the AC is on.
 - `closet_dehumidify_fallback`: no room humidity for 2 h (Dyson unplugged) and outdoor humidity
   above 80% (`weather.forecast_home`): one dry run at 14:00, recorded with start humidity 0.
-- `closet_dehumidify_stop`: below 55% once the run has lasted at least an hour, 2 h for a
-  fallback run, or 3 h; re-checked
-  every 10 minutes so a restart mid-run cannot leave the AC on. Turns the AC off only if it is
-  still in dry mode, and alerts when a normal run hits 3 h above 55%.
-- `closet_dehumidify_no_progress`: an hour in, humidity has not dropped 5 points from the start.
-  Turns the AC off, sets `input_boolean.closet_dehumidify_fault` (衣櫥除濕故障), and alerts.
-  No run starts while the fault is on; turn it off in HA after checking the room.
+- `closet_dehumidify_setpoint`: every 10 minutes during a run, resets the dry setpoint to 2 °C
+  under the room (at least 18 °C). On 2026-12-19 a run set 23 °C with the room at 25 °C; 15
+  minutes later the room was 22 °C, under the setpoint, the compressor stopped, and humidity went
+  from 51% back to 71%.
+- `closet_dehumidify_track_min`: keeps the judge sensor's lowest reading of the run
+  (`input_number.closet_dehumidify_min_humidity`).
+- `closet_dehumidify_stop`: ends a run once the judge sensor is under 55% (after at least 20
+  minutes), when the room is under 19 °C, or at 1 hour; re-checked every 10 minutes so a restart
+  mid-run cannot leave the AC on. Turns the AC off only if it is still in dry mode. A normal run
+  that hits the hour without its lowest reading ever getting under 55% sets
+  `input_boolean.closet_dehumidify_fault` (衣櫥除濕故障) and alerts; one that got there and
+  rebounded only gets a notice. No run starts while the fault is on; turn it off in HA after
+  checking the room. Fallback runs end at the hour and are never judged.
 - `closet_dehumidify_fault_reset`: clears a fault left on for 24 h.
 - `closet_dehumidify_sensor_offline`: alerts when the Dyson, the closet sensor, or both have
   sent nothing for 2 h.
 
-The max (room or closet) decides when a run starts. Progress, the 55% stop and the cap alert
+The max (room or closet) decides when a run starts. Progress, the 55% stop and the fault
 are judged on one sensor fixed at the start (`input_text.closet_dehumidify_judge`): the Dyson
 when it is online, else the closet. The closet lags the room air, and the max can switch source
 mid-run, so judging on it would flag working runs as faults. If the judge sensor drops out
-mid-run, the run is not judged dry and ends at the cap. The no-progress fault only applies
+mid-run, the run is not judged dry and ends at the cap. The fault only applies
 when the judge itself started at 65% or more: a closet-driven run in a dry room has little
 room left to fall and is not a failure.
 - `closet_dehumidify_handover`: if anyone switches the AC out of dry mode, the automation lets
@@ -77,6 +85,19 @@ below about 80% at the surface), not on a brief peak.
 Dry mode works less well in winter, when the room is cool. If a closet sensor shows the inside
 staying above 70% after the room is down to 55%, the closet needs airflow (door ajar, back panel
 off the wall, desiccant) before a dehumidifier is worth buying.
+
+## Alerts that do not depend on the Tainan HA
+
+The Pi 5 Prometheus in Taipei (`modules/prometheus-stack`, group `remote-sites`) watches the
+exported series and pages through the Taipei HA, so these still reach the phone when the Tainan
+Pi 4, its HA or the automations are down:
+
+- `TainanACDryTooLong`: `climate.leng_qi_ji` in dry mode for 90 minutes. The automation ends
+  every run within an hour, so this means it is not running, or someone left dry mode on.
+- `TainanHAMetricsMissing`: the NAS cannot scrape the Tainan HA, or the AC series is gone, for
+  15 minutes. Nothing is watching an AC the automation started.
+
+They cannot turn the AC off. If the Tainan HA is down, use the Panasonic app.
 
 ## History in Grafana
 
