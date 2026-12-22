@@ -65,23 +65,28 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   turn it on once after rebuilding from these files. It has no `initial:` on purpose, because that would undo a pause at every HA
   restart.
 
-- `script.sleep_podcast(volume, title_match="一起愛睏", max_minutes=30)` (Sleep Meditation; `volume`
-  defaults to `input_number.sleep_podcast_volume`, 0.3 since 2026-12-07, up from a fixed 0.2):
-  fetches the Vitamind 心理維他命 RSS feed with `rest_command.sleep_podcast_feed`, picks the newest
-  episode whose title contains `title_match` (the sleep series 【Vitamind 一起愛睏】), falls back to
-  the newest episode, skips anything marked 訂閱制, and has MA play that one MP3. The feed carries
-  only the free episodes; the newest one on Spotify is often subscription-only, and MA's own
-  `start_item` substring match picks the oldest match, which is why the script does not play the
-  show through Spotify. The episode title is written to the HA log. The script stops playback after
-  `max_minutes` if the episode is still playing, then restores the volume it found.
-  Bambii chooses the episode: its `sleep-meditation` skill (in `~/.hermes/skills/smart-home/`)
-  writes a pick into `input_text.sleep_podcast_pick` / `input_text.sleep_podcast_pick_title`
-  every evening, or passes `pick_url` / `pick_title` when asked in Discord. The script plays a
-  pick when there is one (only `https://m.cdn.firstory.me/` URLs) and keeps it until the next
-  nightly pick, so a second press the same night replays the pick. (Until 2026-12-06 it cleared the
-  pick once playback started; a second press then fell back to the newest episode, which repeated
-  the previous night's pick.)
-  `light_minutes` (default 15, 0 = no light) starts `script.sleep_nightlight` alongside, without
+- `script.sleep_podcast(volume, max_minutes=30, pick_url, pick_title, dry_run)` (Sleep Meditation;
+  `volume` defaults to `input_number.sleep_podcast_volume`): has MA play one free episode of the
+  sleep series 【Vitamind 一起愛睏】, stops after `max_minutes` if it is still playing, then restores
+  the volume it found. It takes the first of these that exists:
+  1. `pick_url`, passed by Bambii when asked in Discord (only `https://m.cdn.firstory.me/` URLs);
+  2. the episode chosen in `input_select.sleep_meditation_choice`;
+  3. Bambii's nightly pick in `input_text.sleep_podcast_pick` / `_pick_title`, if it is less than
+     24 hours old (`input_datetime.sleep_podcast_pick_at`, stamped by an automation);
+  4. a random episode of 35 minutes or less that is not named after another season. It is stored
+     as the pick, so a second press the same night replays it;
+  5. the old pick, when the episode list is empty.
+
+  Changing the menu while an episode plays switches the episode; the night light and the
+  `max_minutes` limit keep their original schedule. `dry_run: true` only logs the choice.
+- `shell_command.sleep_meditation_episodes` runs `/config/sleep_meditation_episodes.py`, which reads
+  the podcast feed and prints a short JSON list, or the last good list when the feed is down. The
+  2 MB feed is parsed there because handling it in templates held about 115 MB of HA's 1 GiB per run.
+- `sleep-meditation-dashboard.yaml` is the 睡前冥想 page in the HA sidebar. Automations refill the
+  menu at start, 04:00 and 18:00, and set it back to 自動 at noon.
+- Bambii's `sleep-meditation` skill picks at 21:30 and posts the pick and two alternatives to
+  Discord; answering 「冥想 2」 replaces the pick.
+- `light_minutes` (default 15, 0 = no light) on `script.sleep_podcast` starts `script.sleep_nightlight` alongside, without
   waiting for it.
 - `script.sleep_nightlight(light_minutes=15)` (Sleep Night Light): turns the Bedroom Hue group
   (`light.bedroom_bedroom`) on at 2200 K and 25%, then once a minute fades it toward deep amber

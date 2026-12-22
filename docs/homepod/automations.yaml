@@ -202,3 +202,56 @@
       target:
         entity_id: input_boolean.good_morning
   mode: single
+
+- id: sleep_meditation_menu_refresh
+  alias: "Sleep Meditation — Refill the episode menu from the feed"
+  trigger:
+    - platform: homeassistant
+      event: start
+    - platform: time
+      at:
+        - "04:00:00"
+        - "18:00:00"
+  action:
+    - action: shell_command.sleep_meditation_episodes
+      response_variable: listing
+    - variables:
+        episodes: "{{ (listing.stdout if listing.returncode == 0 else '[]') | from_json }}"
+    - condition: template
+      value_template: "{{ episodes | length > 0 }}"
+    - action: input_select.set_options
+      target:
+        entity_id: input_select.sleep_meditation_choice
+      data:
+        options: "{{ ['自動'] + (episodes | map(attribute='label') | unique | list) }}"
+  mode: single
+
+- id: sleep_meditation_menu_reset
+  alias: "Sleep Meditation — Back to automatic at noon"
+  trigger:
+    - platform: time
+      at: "12:00:00"
+  action:
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.sleep_meditation_choice
+      data:
+        option: "自動"
+  mode: single
+
+- id: sleep_meditation_pick_stamp
+  alias: "Sleep Meditation — Remember when the pick was made"
+  trigger:
+    - platform: state
+      entity_id: input_text.sleep_podcast_pick
+      to:
+  condition:
+    - condition: template
+      value_template: "{{ trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state != 'unavailable' }}"
+  action:
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.sleep_podcast_pick_at
+      data:
+        timestamp: "{{ now().timestamp() | int }}"
+  mode: queued

@@ -53,12 +53,29 @@ input_datetime:
     name: Sleep Log Wake Time
     has_date: true
     has_time: true
+  sleep_podcast_pick_at:
+    name: Sleep Meditation Picked At
+    has_date: true
+    has_time: true
 
-rest_command:
-  sleep_podcast_feed:
-    url: "https://feed.firstory.me/rss/user/ckgk7ej6h3uud081394y4caub"
-    method: GET
-    timeout: 20
+input_select:
+  sleep_meditation_choice:
+    name: 睡前冥想選集
+    icon: mdi:playlist-music
+    options:
+      - "自動"
+
+lovelace:
+  dashboards:
+    sleep-meditation:
+      mode: yaml
+      title: 睡前冥想
+      icon: mdi:meditation
+      show_in_sidebar: true
+      filename: sleep-meditation-dashboard.yaml
+
+shell_command:
+  sleep_meditation_episodes: python3 /config/sleep_meditation_episodes.py
 
 input_number:
   sleep_podcast_volume:
