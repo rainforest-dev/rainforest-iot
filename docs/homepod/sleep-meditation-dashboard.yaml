@@ -1,0 +1,19 @@
+title: 睡前冥想
+views:
+  - title: 睡前冥想
+    path: main
+    cards:
+      - type: entities
+        title: 今晚聽哪一集
+        entities:
+          - entity: input_select.sleep_meditation_choice
+            name: 選集
+          - entity: input_text.sleep_podcast_pick_title
+            name: 自動時播這集
+          - entity: input_number.sleep_podcast_volume
+            name: 音量
+          - entity: input_boolean.sleep_meditation
+            name: 播放
+      - type: markdown
+        content: >-
+          選好一集後打開「播放」，或照常按 Sleep Meditation。中午 12 點會自動回到「自動」。
