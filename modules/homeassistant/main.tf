@@ -521,7 +521,7 @@ resource "null_resource" "ha_iphone_network_sensor" {
   depends_on = [null_resource.ha_alertmanager_push]
 }
 
-# ─── Google Home: curtain exposure and condition switches ────────────────────
+# ─── Google Home: condition switches ────────────────────
 # Google Home holds the household routines; HA supplies the conditions as devices:
 #
 #   有人在家  switch.anyone_home   on while any phone in presence_trackers is in zone.home
@@ -533,9 +533,8 @@ resource "null_resource" "ha_iphone_network_sensor" {
 # style device classes.
 #
 # google_assistant.yaml (expose_by_default: false) lives only on the Pi and is edited by hand, so
-# only the entries listed here are managed. The left curtain is removed because Google Home
-# already has it straight from SwitchBot. Covers with stop and set-position always show "Running"
-# in Google Home (HA's StartStop trait reports it), so routines should use OpenClose instead.
+# only the entries listed here are managed. No curtain is exposed from HA: Google Home gets the
+# curtains straight from SwitchBot (Curtain 70), so the older HA copy of the left one is removed.
 locals {
   ha_presence_list = "['${join("', '", var.presence_trackers)}']" # Jinja list literal
 
@@ -561,9 +560,8 @@ locals {
       "        turn_off: []",
     ])
     entities = {
-      "cover.curtain_3_25c9" = { name = "右窗簾", aliases = ["Right Curtain"], expose = true, room = "Bedroom" }
-      "switch.anyone_home"   = { name = "有人在家", aliases = ["Anyone Home"], expose = true, room = "Living Room" }
-      "switch.after_sunset"  = { name = "日落後", aliases = ["After Sunset"], expose = true, room = "Living Room" }
+      "switch.anyone_home"  = { name = "有人在家", aliases = ["Anyone Home"], expose = true, room = "Living Room" }
+      "switch.after_sunset" = { name = "日落後", aliases = ["After Sunset"], expose = true, room = "Living Room" }
     }
     remove = ["cover.curtain_3_fe70"]
   }
