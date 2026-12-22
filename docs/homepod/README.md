@@ -152,7 +152,8 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   schedules are Google Home household routines. The bedroom Hue spots and the kitchen SwitchBot Bot
   ("Light Switch") also reach Google through their own integrations, so they are not in this file.
 - New helpers start off and the times start at 00:00, because none of them has `initial:`. After
-  adding them, turn the three switches on and set 22:45 and 07:30 once. All of it loads with a
+  adding them, turn the three switches on and set 22:45 and 07:30 once. Also set
+  `input_datetime.bedtime_reminder_time` to 22:30 and `input_number.sleep_podcast_volume` to 0.3. All of it loads with a
   reload of input booleans, input datetimes, REST commands, scripts and automations, plus a
   YAML reload for Google Assistant; no restart is needed.
 
