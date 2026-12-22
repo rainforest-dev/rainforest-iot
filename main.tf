@@ -260,6 +260,10 @@ module "prometheus_stack" {
   # Home Assistant Prometheus scraping — set token to enable the HA scrape job
   homeassistant_token = var.homeassistant_token
   ha_alert_webhook_id = var.ha_alert_webhook_id
+
+  # The `dev` agent on the Mac mini looks into each alert and proposes a fix in Discord.
+  hermes_alert_webhook_url    = "http://${var.mac_mini_ip}:8644/p/dev/webhooks/alertmanager"
+  hermes_alert_webhook_secret = var.hermes_alert_webhook_secret
 }
 
 # Wait for Prometheus CRDs to be available

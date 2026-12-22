@@ -251,3 +251,16 @@ variable "ha_alert_webhook_id" {
   sensitive   = true
   default     = ""
 }
+
+variable "hermes_alert_webhook_url" {
+  description = "Hermes webhook route that investigates the alerts pushed to the phone; needs hermes_alert_webhook_secret too"
+  type        = string
+  default     = ""
+}
+
+variable "hermes_alert_webhook_secret" {
+  description = "Shared secret of that Hermes route; empty leaves Hermes out of the Alertmanager routing"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
