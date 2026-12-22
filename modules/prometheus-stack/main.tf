@@ -500,7 +500,7 @@ resource "helm_release" "prometheus_stack" {
               {
                 # Warning severity, but each means something is broken and silent.
                 receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing\""]
+                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""]
               },
             ]
           }
@@ -982,6 +982,53 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "{{ $labels.diskSMARTInfoDevName }} {{ $labels.diskSMARTAttrName }} = {{ $value }} at {{ $labels.site }}"
                     description = "A NAS disk reports bad sectors; back up and plan a replacement before the RAID degrades"
+                  }
+                }
+              ]
+            },
+            {
+              # Free space. The chart's NodeFilesystem* alerts only select job="node-exporter" (this
+              # Pi), so nothing covered the Mac mini, its T7, the NAS or the Tainan Pi: the mini
+              # reached 97% used on 2026-12-22 without an alert. Bytes for the mini, because macOS
+              # starts killing Tailscale at about 12 GB free whatever the disk size.
+              name = "disk-space.rules"
+              rules = [
+                {
+                  alert = "MiniDiskLow"
+                  expr  = "node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=\"/System/Volumes/Data\"} < 25e9"
+                  for   = "15m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Mac mini internal disk has {{ $value | humanize }}B free"
+                    description = "Under 25 GB free for 15 minutes. Usual causes: agent worktrees, dev caches, the Photos export, and local Time Machine snapshots that hold deleted files"
+                  }
+                },
+                {
+                  alert = "MiniDiskCritical"
+                  expr  = "node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=\"/System/Volumes/Data\"} < 15e9"
+                  for   = "5m"
+                  labels = {
+                    severity = "critical"
+                  }
+                  annotations = {
+                    summary     = "Mac mini internal disk has only {{ $value | humanize }}B free"
+                    description = "macOS starts killing Tailscale at about 12 GB free. Pause the Photos export if it is running, then free space"
+                  }
+                },
+                {
+                  # raidFreeSize also reports the storage pool, which is always fully allocated to
+                  # its volume, so only Volume rows count.
+                  alert = "HomelabVolumeLow"
+                  expr  = "100 * node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=~\"/Volumes/Samsung T7.*\"} / node_filesystem_size_bytes < 10 or 100 * node_filesystem_avail_bytes{job=\"site-node\",mountpoint=\"/\"} / node_filesystem_size_bytes < 10 or 100 * raidFreeSize{job=\"snmp\",raidName=~\"Volume.*\"} / raidTotalSize < 10"
+                  for   = "30m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "{{ or $labels.raidName $labels.mountpoint }} on {{ or $labels.target $labels.machine $labels.instance }} has {{ $value | printf \"%.1f\" }}% free"
+                    description = "Less than 10% free for 30 minutes. If this is the T7: it holds Docker's disk image, and a full T7 turns every container's disk read-only"
                   }
                 }
               ]
