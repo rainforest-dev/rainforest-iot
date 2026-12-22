@@ -84,8 +84,8 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   2 MB feed is parsed there because handling it in templates held about 115 MB of HA's 1 GiB per run.
 - `sleep-meditation-dashboard.yaml` is the 睡前冥想 page in the HA sidebar. Automations refill the
   menu at start, 04:00 and 18:00, and set it back to 自動 at noon.
-- Bambii's `sleep-meditation` skill picks at 21:30 and posts the pick and two alternatives to
-  Discord; answering 「冥想 2」 replaces the pick.
+- Bambii's `sleep-meditation` skill picks at 21:30, weighing the calendar, sleep log, weather, season and
+  shared notes, and a script posts the pick and two alternatives to Discord at 21:40; answering 「冥想 2」 replaces the pick.
 - `light_minutes` (default 15, 0 = no light) on `script.sleep_podcast` starts `script.sleep_nightlight` alongside, without
   waiting for it.
 - `script.sleep_nightlight(light_minutes=15)` (Sleep Night Light): turns the Bedroom Hue group
