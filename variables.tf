@@ -602,3 +602,10 @@ variable "ha_alert_webhook_id" {
   sensitive   = true
   default     = ""
 }
+
+variable "hermes_alert_webhook_secret" {
+  description = "Secret of the Hermes `alertmanager` webhook route on the Mac mini (set in terraform.tfvars only); empty keeps alerts phone-only"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

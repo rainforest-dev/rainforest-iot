@@ -279,6 +279,17 @@ resource "kubernetes_secret" "prometheus_additional_scrape_configs" {
   type = "Opaque"
 }
 
+locals {
+  hermes_alerts_enabled = nonsensitive(var.hermes_alert_webhook_secret != "") && var.hermes_alert_webhook_url != ""
+
+  # Alerts worth interrupting someone for. The second list is warning severity, but each means
+  # something is broken and silent.
+  paging_matchers = [
+    ["severity=\"critical\""],
+    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
+  ]
+}
+
 # Install kube-prometheus-stack via Helm
 resource "helm_release" "prometheus_stack" {
   name       = "prometheus"
@@ -487,24 +498,27 @@ resource "helm_release" "prometheus_stack" {
             group_wait      = "30s"
             group_interval  = "5m"
             repeat_interval = "6h"
-            routes = [
-              {
+            routes = concat(
+              [{
                 # Always firing by design: never page.
                 receiver = "null"
                 matchers = ["alertname=~\"Watchdog|InfoInhibitor\""]
-              },
-              {
+              }],
+              # The agent sees the same alerts as the phone, once a day at most per alert, and
+              # `continue` keeps the phone push below independent of it: Hermes runs on the Mac.
+              local.hermes_alerts_enabled ? [for matchers in local.paging_matchers : {
+                receiver        = "hermes"
+                matchers        = matchers
+                continue        = true
+                repeat_interval = "24h"
+              }] : [],
+              [for matchers in local.paging_matchers : {
                 receiver = "ha-push"
-                matchers = ["severity=\"critical\""]
-              },
-              {
-                # Warning severity, but each means something is broken and silent.
-                receiver = "ha-push"
-                matchers = ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""]
-              },
-            ]
+                matchers = matchers
+              }],
+            )
           }
-          receivers = [
+          receivers = concat([
             { name = "null" },
             {
               name = "ha-push"
@@ -514,7 +528,21 @@ resource "helm_release" "prometheus_stack" {
                 max_alerts    = 5
               }]
             },
-          ]
+            ], local.hermes_alerts_enabled ? [{
+              # Hermes has no generic bearer scheme; its `gitlab` one is a plain shared secret in
+              # this header, which Alertmanager can send without a relay in between.
+              name = "hermes"
+              webhook_configs = [{
+                url           = var.hermes_alert_webhook_url
+                send_resolved = false
+                max_alerts    = 5
+                http_config = {
+                  http_headers = {
+                    "X-Gitlab-Token" = { secrets = [var.hermes_alert_webhook_secret] }
+                  }
+                }
+              }]
+          }] : [])
         }
 
         alertmanagerSpec = {
