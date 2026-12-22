@@ -1,4 +1,7 @@
 input_boolean:
+  sleep_meditation_next:
+    name: Next Meditation
+    icon: mdi:skip-next
   bedtime_reminder:
     name: 睡前提醒
     icon: mdi:book-open-page-variant
@@ -27,6 +30,9 @@ input_text:
     max: 255
   sleep_podcast_pick_title:
     name: Sleep Meditation Pick Title
+    max: 255
+  sleep_meditation_options:
+    name: Sleep Meditation Options Tonight
     max: 255
   bedtime_reminder_message:
     name: 睡前提醒內容
@@ -57,6 +63,11 @@ input_datetime:
     name: Sleep Meditation Picked At
     has_date: true
     has_time: true
+
+input_button:
+  sleep_meditation_switch:
+    name: Sleep Meditation Switch Now
+    icon: mdi:skip-next
 
 input_select:
   sleep_meditation_choice:

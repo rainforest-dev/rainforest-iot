@@ -28,6 +28,12 @@ entity_config:
       - 睡前冥想
     expose: true
     room: Bedroom
+  input_boolean.sleep_meditation_next:
+    name: Next Meditation
+    aliases:
+      - 換冥想
+    expose: true
+    room: Bedroom
   input_boolean.good_morning:
     name: Good Morning
     aliases:

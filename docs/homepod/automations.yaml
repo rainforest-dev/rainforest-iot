@@ -203,6 +203,21 @@
         entity_id: input_boolean.good_morning
   mode: single
 
+- id: sleep_meditation_next_switch
+  alias: "Sleep Meditation — Next episode when switch turns on"
+  trigger:
+    - platform: state
+      entity_id: input_boolean.sleep_meditation_next
+      from: "off"
+      to: "on"
+  action:
+    - action: script.sleep_meditation_next
+      continue_on_error: true
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.sleep_meditation_next
+  mode: queued
+
 - id: sleep_meditation_menu_refresh
   alias: "Sleep Meditation — Refill the episode menu from the feed"
   trigger:
@@ -223,7 +238,7 @@
       target:
         entity_id: input_select.sleep_meditation_choice
       data:
-        options: "{{ ['自動'] + (episodes | map(attribute='label') | unique | list) }}"
+        options: "{{ ['自動'] + (episodes | selectattr('series') | map(attribute='label') | unique | list) }}"
   mode: single
 
 - id: sleep_meditation_menu_reset
@@ -238,6 +253,29 @@
       data:
         option: "自動"
   mode: single
+
+- id: sleep_meditation_options_split
+  alias: "Sleep Meditation — Store tonight's three episodes"
+  description: "Bambii writes 'title 1|title 2|title 3' to the pick title. Keep the list, with today's date, for Next Meditation"
+  trigger:
+    - platform: state
+      entity_id: input_text.sleep_podcast_pick_title
+      to:
+  condition:
+    - condition: template
+      value_template: "{{ '|' in trigger.to_state.state }}"
+  action:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.sleep_meditation_options
+      data:
+        value: "{{ (now().date() | string ~ '|' ~ trigger.to_state.state)[:255] }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.sleep_podcast_pick_title
+      data:
+        value: "{{ trigger.to_state.state.split('|')[0] | trim }}"
+  mode: queued
 
 - id: sleep_meditation_pick_stamp
   alias: "Sleep Meditation — Remember when the pick was made"

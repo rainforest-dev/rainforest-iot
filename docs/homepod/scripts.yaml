@@ -218,7 +218,7 @@ bedtime_reminder:
 
 sleep_podcast:
   alias: "Sleep Meditation"
-  description: "Play one 【Vitamind 一起愛睏】 episode on the Bedroom HomePod at a low volume, stop after a time limit, then restore the previous volume. Order: pick_url, the menu, a pick less than 24 h old, a random episode in season"
+  description: "Play one Vitamind meditation on the Bedroom HomePod at a low volume, stop after a time limit, then restore the previous volume. Order: pick_url, the menu, a pick less than 24 h old, a random episode"
   icon: mdi:meditation
   mode: single
   fields:
@@ -297,18 +297,15 @@ sleep_podcast:
         picked: >-
           {% set host = 'https://m.cdn.firstory.me/' %}
           {% set hit = menu | selectattr('label', 'eq', choice) | first | default(none) %}
-          {% set ns = namespace(pool=[]) %}
-          {% for e in menu if e.in_season and (e.minutes or 0) <= 35 and e.url != stored_url %}
-            {% set ns.pool = ns.pool + [e] %}
-          {% endfor %}
+          {% set pool = menu | selectattr('random') | rejectattr('url', 'eq', stored_url) | list %}
           {% if (pick_url | default('', true)).startswith(host) %}
             {{ {'source': 'chat', 'url': pick_url, 'title': pick_title | default('伴比挑的那集', true)} | to_json }}
           {% elif hit %}
             {{ {'source': 'menu', 'url': hit.url, 'title': hit.title} | to_json }}
           {% elif stored_fresh and stored_url.startswith(host) %}
             {{ {'source': 'pick', 'url': stored_url, 'title': stored_title} | to_json }}
-          {% elif ns.pool %}
-            {% set e = ns.pool | random %}
+          {% elif pool %}
+            {% set e = pool | random %}
             {{ {'source': 'random', 'url': e.url, 'title': e.title} | to_json }}
           {% elif stored_url.startswith(host) %}
             {{ {'source': 'old pick', 'url': stored_url, 'title': stored_title} | to_json }}
@@ -371,10 +368,11 @@ sleep_podcast:
     - variables:
         ends_at: "{{ now().timestamp() + 60 * (max_minutes | default(30) | int) }}"
         current: "{{ choice }}"
+        pressed: "{{ states('input_button.sleep_meditation_switch') }}"
         switching: false
     - repeat:
         sequence:
-          - wait_template: "{{ not is_state('media_player.bedroom_2', 'playing') or states('input_select.sleep_meditation_choice') != current }}"
+          - wait_template: "{{ not is_state('media_player.bedroom_2', 'playing') or states('input_select.sleep_meditation_choice') != current or states('input_button.sleep_meditation_switch') != pressed }}"
             timeout:
               seconds: "{{ [ends_at - now().timestamp(), 1] | max | int }}"
           - variables:
@@ -384,8 +382,12 @@ sleep_podcast:
                 value_template: "{{ switching }}"
             then:
               - variables:
+                  was_pressed: "{{ states('input_button.sleep_meditation_switch') != pressed }}"
+                  pressed: "{{ states('input_button.sleep_meditation_switch') }}"
                   current: "{{ states('input_select.sleep_meditation_choice') }}"
-                  next_url: "{{ menu | selectattr('label', 'eq', current) | map(attribute='url') | first | default('') }}"
+                  next_url: >-
+                    {{ menu | selectattr('label', 'eq', current) | map(attribute='url') | first
+                       | default(states('input_text.sleep_podcast_pick') if was_pressed else '', true) }}
               - if:
                   - condition: template
                     value_template: "{{ next_url != '' }}"
@@ -421,6 +423,57 @@ sleep_podcast:
             entity_id: media_player.bedroom_2
           data:
             volume_level: "{{ prev_volume }}"
+
+sleep_meditation_next:
+  alias: "Next Meditation"
+  description: "Move to the next of Bambii's three episodes for tonight, or to a random one without a list. Switches at once when an episode is playing"
+  icon: mdi:skip-next
+  mode: queued
+  sequence:
+    - action: shell_command.sleep_meditation_episodes
+      response_variable: listing
+    - variables:
+        menu: "{{ (listing.stdout if listing.returncode == 0 else '[]') | from_json }}"
+        choice: "{{ states('input_select.sleep_meditation_choice') }}"
+        stored_url: "{{ states('input_text.sleep_podcast_pick') }}"
+    - variables:
+        picked: >-
+          {% set parts = states('input_text.sleep_meditation_options').split('|') | map('trim') | list %}
+          {% set day = parts[0] | as_datetime(none) %}
+          {% set fresh = day is not none and (now().date() - day.date()).days in [0, 1] %}
+          {% set ns = namespace(tonight=[]) %}
+          {% for title in (parts[1:] if fresh else []) %}
+            {% set ns.tonight = ns.tonight + (menu | selectattr('title', 'eq', title) | list)[:1] %}
+          {% endfor %}
+          {% set hit = menu | selectattr('label', 'eq', choice) | first | default(none) %}
+          {% set current = hit.url if hit else stored_url %}
+          {% set urls = ns.tonight | map(attribute='url') | list %}
+          {% if ns.tonight | length > 1 %}
+            {% set e = ns.tonight[((urls.index(current) + 1) if current in urls else 0) % (urls | length)] %}
+          {% else %}
+            {% set e = (menu | selectattr('random') | rejectattr('url', 'eq', current) | list or [{'url': '', 'title': ''}]) | random %}
+          {% endif %}
+          {{ {'url': e.url, 'title': e.title} | to_json }}
+    - condition: template
+      value_template: "{{ picked.url != '' }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.sleep_podcast_pick_title
+      data:
+        value: "{{ picked.title[:250] }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.sleep_podcast_pick
+      data:
+        value: "{{ picked.url }}"
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.sleep_meditation_choice
+      data:
+        option: "自動"
+    - action: input_button.press
+      target:
+        entity_id: input_button.sleep_meditation_switch
 
 sleep_nightlight:
   alias: Sleep Night Light

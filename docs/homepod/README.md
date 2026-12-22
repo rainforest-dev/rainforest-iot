@@ -73,15 +73,25 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   2. the episode chosen in `input_select.sleep_meditation_choice`;
   3. Bambii's nightly pick in `input_text.sleep_podcast_pick` / `_pick_title`, if it is less than
      24 hours old (`input_datetime.sleep_podcast_pick_at`, stamped by an automation);
-  4. a random episode of 35 minutes or less that is not named after another season. It is stored
-     as the pick, so a second press the same night replays it;
+  4. a random episode from the whole podcast (about 150 of 361 qualify). It is stored as the pick,
+     so a second press the same night replays it;
   5. the old pick, when the episode list is empty.
 
   Changing the menu while an episode plays switches the episode; the night light and the
   `max_minutes` limit keep their original schedule. `dry_run: true` only logs the choice.
 - `shell_command.sleep_meditation_episodes` runs `/config/sleep_meditation_episodes.py`, which reads
-  the podcast feed and prints a short JSON list, or the last good list when the feed is down. The
+  the podcast feed and prints a short JSON list of bedtime-suitable episodes, or the last good list when the feed is down. The
   2 MB feed is parsed there because handling it in templates held about 115 MB of HA's 1 GiB per run.
+  Word lists in the script leave out talk, promotion, Cantonese versions and daytime episodes
+  (morning, commute, exams). The random choice also skips other seasons, episodes for one situation
+  (illness, heartbreak, pregnancy) and anything under 5 or over 35 minutes. The menu shows only the
+  sleep series.
+- `script.sleep_meditation_next` moves to the next of tonight's three episodes, or to a random one
+  when there is no list from today or yesterday, and switches at once if one is playing. Apple Home
+  and Google Home get it as `input_boolean.sleep_meditation_next` (Next Meditation, 換冥想), which
+  turns itself off. Bambii writes the three titles joined with `|` to
+  `input_text.sleep_podcast_pick_title`; an automation moves the list to
+  `input_text.sleep_meditation_options`.
 - `sleep-meditation-dashboard.yaml` is the 睡前冥想 page in the HA sidebar. Automations refill the
   menu at start, 04:00 and 18:00, and set it back to 自動 at noon.
 - Bambii's `sleep-meditation` skill picks at 21:30, weighing the calendar, sleep log, weather, season and
@@ -125,7 +135,8 @@ not applied by Terraform. The YAML files next to this README are copies of what 
 - Names are English because Siri listens in one language and the iPhones use English. Apple Home
   gets switches through the HomeKit bridge's `include_entities` (options flow, UI only, or
   `/api/config/config_entries/options/flow`): Sleep Meditation and Good Morning were added on
-  2026-12-04; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
+  2026-12-04; since 2026-12-22 Sleep Meditation is `input_boolean.sleep_meditation`, which can be
+  turned off, and Next Meditation is there too; Wake Alarm and the two Schedule booleans are not in the bridge yet. Google Home
   reads `google_assistant.yaml` on the Pi; `google-assistant-snippet.yaml` is a copy of it
   without the `service_account` include. Since 2026-12-04 it uses `expose_by_default: false` and
   lists every exposed entity with a room, because exposing whole domains put a dozen offline
