@@ -158,6 +158,17 @@ resource "kubernetes_config_map" "grafana_dashboard_iphone" {
   }
 }
 
+resource "kubernetes_config_map" "grafana_dashboard_tainan_nas" {
+  metadata {
+    name      = "grafana-tainan-nas"
+    namespace = var.namespace
+    labels    = { grafana_dashboard = "1" }
+  }
+  data = {
+    "tainan-nas.json" = file("${path.module}/dashboards/tainan-nas.json")
+  }
+}
+
 
 # Build the list of additional scrape job configs.
 # All scrape targets use raw IPs — K3s CoreDNS cannot resolve .local mDNS hostnames.
@@ -287,7 +298,7 @@ locals {
   # something is broken and silent.
   paging_matchers = [
     ["severity=\"critical\""],
-    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
+    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|TimeMachineUnreadable|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
   ]
 }
 
@@ -343,7 +354,10 @@ resource "helm_release" "prometheus_stack" {
           }
 
           # Storage configuration
-          retention = var.prometheus_retention
+          # Whichever limit is hit first applies. The size cap keeps the TSDB inside its
+          # volume: local-path neither enforces nor expands a PVC.
+          retention     = var.prometheus_retention
+          retentionSize = var.prometheus_retention_size
           storageSpec = {
             volumeClaimTemplate = {
               spec = {
@@ -927,6 +941,20 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "No {{ $labels.backup }} backup metric from {{ $labels.site }} for 26 h"
                     description = "backup_last_success_timestamp_seconds has not arrived: the pull never succeeded, the .prom file is gone, or the site Alloy cannot read textfile_dir"
+                  }
+                },
+                {
+                  # SiteBackupStale only sees a time that exists. This covers macOS refusing the
+                  # read (rainforest-homelab modules/docker-stats-metrics).
+                  alert = "TimeMachineUnreadable"
+                  expr  = "homelab_time_machine_readable == 0"
+                  for   = "1h"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Cannot read the Mac mini's Time Machine status"
+                    description = "The mini's collector has not found a last good backup time for an hour, so a stale backup would go unnoticed"
                   }
                 },
                 {

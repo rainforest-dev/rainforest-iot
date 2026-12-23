@@ -425,6 +425,7 @@ variable "monitoring_resource_limits" {
     prometheus_memory_limit   = string
     prometheus_storage_size   = string
     prometheus_retention      = string
+    prometheus_retention_size = optional(string, "9GB")
 
     # Grafana settings
     grafana_cpu_request    = string
@@ -462,7 +463,8 @@ variable "monitoring_resource_limits" {
     prometheus_memory_request = "256Mi"
     prometheus_memory_limit   = "512Mi"
     prometheus_storage_size   = "10Gi"
-    prometheus_retention      = "7d"
+    prometheus_retention      = "30d"
+    prometheus_retention_size = "9GB"
 
     # Grafana settings
     grafana_cpu_request    = "100m"

@@ -228,6 +228,7 @@ module "prometheus_stack" {
   prometheus_memory_limit   = var.monitoring_resource_limits.prometheus_memory_limit
   prometheus_storage_size   = var.monitoring_resource_limits.prometheus_storage_size
   prometheus_retention      = var.monitoring_resource_limits.prometheus_retention
+  prometheus_retention_size = var.monitoring_resource_limits.prometheus_retention_size
   prometheus_port           = var.prometheus_port
 
   # Grafana configuration
