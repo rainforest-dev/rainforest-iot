@@ -298,7 +298,7 @@ locals {
   # something is broken and silent.
   paging_matchers = [
     ["severity=\"critical\""],
-    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
+    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|TimeMachineUnreadable|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
   ]
 }
 
