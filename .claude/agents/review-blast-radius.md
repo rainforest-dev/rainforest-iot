@@ -53,7 +53,7 @@ FINDING
 file: <path>
 line: <line number at HEAD, on a changed line>
 severity: blocking | optional
-rule: <REVIEW.md or CLAUDE.md section it breaks, or "none">
+rule: <REVIEW.md or AGENTS.md section it breaks, or "none">
 problem: <one sentence>
 scenario: <the concrete path to the failure>
 fix: <one sentence>
