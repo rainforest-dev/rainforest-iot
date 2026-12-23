@@ -197,11 +197,14 @@ locals {
       scrape_interval = "30s"
     },
     # Speedtest exporter — two WiFi sample points at different locations.
-    # Both run every 30 min. Use 'instance' label to compare locations.
+    # Both share one public IP, and Ookla refuses an IP that tests too often ("Limit reached: Too
+    # many requests received"): 30m each (96 a day) got both blocked, while the Tainan exporter's
+    # 24 a day is accepted. A refused test reports 0 for every metric, with speedtest_up = 0.
+    # Use 'instance' label to compare locations.
     {
       job_name        = "speedtest"
       metrics_path    = "/metrics"
-      scrape_interval = "30m" # Don't run too frequently — each test uses ~200MB of bandwidth
+      scrape_interval = "2h"  # 24 tests a day for the two together; each uses ~200MB of bandwidth
       scrape_timeout  = "90s" # Speedtest takes up to 60s to complete
       static_configs = [{
         targets = [
@@ -875,14 +878,15 @@ resource "helm_release" "prometheus_stack" {
                 },
                 {
                   alert = "TaipeiSpeedtestSlow"
-                  expr  = "max_over_time(speedtest_download_bits_per_second{site=\"\", instance=~\"raspberry-pi|mac-mini\"}[3h]) < 50e6"
-                  for   = "10m"
+                  # A failed test reports 0, so "> 0" drops an instance with no successful test in the window.
+                  expr = "max_over_time(speedtest_download_bits_per_second{site=\"\", instance=~\"raspberry-pi|mac-mini\"}[7h]) < 50e6 > 0"
+                  for  = "10m"
                   labels = {
                     severity = "warning"
                   }
                   annotations = {
-                    summary     = "{{ $labels.instance }} download below 50 Mbps for 3 h"
-                    description = "No speed test from {{ $labels.instance }} in the last 3 hours reached 50 Mbps (best {{ $value | humanize }}bps); if only the Pi is slow, its Wi-Fi link is likely stuck, so reconnect wlan0"
+                    summary     = "{{ $labels.instance }} download below 50 Mbps for 7 h"
+                    description = "No speed test from {{ $labels.instance }} in the last 7 hours reached 50 Mbps (best {{ $value | humanize }}bps); if only the Pi is slow, its Wi-Fi link is likely stuck, so reconnect wlan0"
                   }
                 }
               ]

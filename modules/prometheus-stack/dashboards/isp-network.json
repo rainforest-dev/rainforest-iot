@@ -381,7 +381,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "last_over_time(speedtest_download_bits_per_second[35m])/1e6",
+          "expr": "last_over_time(speedtest_download_bits_per_second[125m])/1e6",
           "refId": "A"
         }
       ]
@@ -558,7 +558,7 @@
     {
       "id": 30,
       "type": "row",
-      "title": "\u26a1 ISP Speedtest History (every 30 min) \u2014 ISP promise: 300/300 Mbps",
+      "title": "\u26a1 ISP Speedtest History (every 2 h) \u2014 ISP promise: 300/300 Mbps",
       "gridPos": {
         "x": 0,
         "y": 21,
@@ -622,7 +622,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "last_over_time(speedtest_download_bits_per_second[35m])/1e6",
+          "expr": "last_over_time(speedtest_download_bits_per_second[125m])/1e6",
           "refId": "A"
         }
       ]
@@ -682,7 +682,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "last_over_time(speedtest_upload_bits_per_second[35m])/1e6",
+          "expr": "last_over_time(speedtest_upload_bits_per_second[125m])/1e6",
           "refId": "A"
         }
       ]
@@ -742,7 +742,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "last_over_time(speedtest_ping_latency_milliseconds[35m])",
+          "expr": "last_over_time(speedtest_ping_latency_milliseconds[125m])",
           "refId": "A"
         }
       ]
@@ -802,7 +802,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "last_over_time(speedtest_ping_jitter_milliseconds[35m])",
+          "expr": "last_over_time(speedtest_ping_jitter_milliseconds[125m])",
           "refId": "A"
         }
       ]
