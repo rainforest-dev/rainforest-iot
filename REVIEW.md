@@ -13,10 +13,10 @@ subagents before it opens a PR.
 
 ## Rules reviewers cite
 
-- CLAUDE.md "Dependency Flow" (Prometheus CRDs before Loki ServiceMonitors)
-- CLAUDE.md "Security Configuration" and "Security Considerations" (no privileged
+- AGENTS.md "Dependency Flow" (Prometheus CRDs before Loki ServiceMonitors)
+- AGENTS.md "Security Configuration" and "Security Considerations" (no privileged
   containers, specific capabilities, opt-in USB)
-- CLAUDE.md "Service Ports"
+- AGENTS.md "Service Ports"
 
 ## Severity
 
