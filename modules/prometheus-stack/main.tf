@@ -280,7 +280,8 @@ resource "kubernetes_secret" "prometheus_additional_scrape_configs" {
 }
 
 locals {
-  hermes_alerts_enabled = nonsensitive(var.hermes_alert_webhook_secret != "") && var.hermes_alert_webhook_url != ""
+  hermes_alerts_enabled    = nonsensitive(var.hermes_alert_webhook_secret != "") && var.hermes_alert_webhook_url != ""
+  hermes_alert_secret_name = "hermes-alert-webhook"
 
   # Alerts worth interrupting someone for. The second list is warning severity, but each means
   # something is broken and silent.
@@ -288,6 +289,21 @@ locals {
     ["severity=\"critical\""],
     ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
   ]
+}
+
+resource "kubernetes_secret" "hermes_alert_webhook" {
+  count = local.hermes_alerts_enabled ? 1 : 0
+
+  metadata {
+    name      = local.hermes_alert_secret_name
+    namespace = var.namespace
+  }
+
+  data = {
+    token = var.hermes_alert_webhook_secret
+  }
+
+  type = "Opaque"
 }
 
 # Install kube-prometheus-stack via Helm
@@ -538,7 +554,8 @@ resource "helm_release" "prometheus_stack" {
                 max_alerts    = 5
                 http_config = {
                   http_headers = {
-                    "X-Gitlab-Token" = { secrets = [var.hermes_alert_webhook_secret] }
+                    # Not `secrets`: prometheus-operator 0.92 writes those out as a literal "<secret>".
+                    "X-Gitlab-Token" = { files = ["/etc/alertmanager/secrets/${local.hermes_alert_secret_name}/token"] }
                   }
                 }
               }]
@@ -546,6 +563,8 @@ resource "helm_release" "prometheus_stack" {
         }
 
         alertmanagerSpec = {
+          secrets = kubernetes_secret.hermes_alert_webhook[*].metadata[0].name
+
           # Add pod labels for Homepage integration
           podMetadata = {
             labels = {
