@@ -944,6 +944,20 @@ resource "helm_release" "prometheus_stack" {
                   }
                 },
                 {
+                  # SiteBackupStale only sees a time that exists. This covers macOS refusing the
+                  # read (rainforest-homelab modules/docker-stats-metrics).
+                  alert = "TimeMachineUnreadable"
+                  expr  = "homelab_time_machine_readable == 0"
+                  for   = "1h"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Cannot read the Mac mini's Time Machine status"
+                    description = "The mini's collector has not found a last good backup time for an hour, so a stale backup would go unnoticed"
+                  }
+                },
+                {
                   alert = "RemoteSiteISPPacketLoss"
                   expr  = "1 - avg by (site) (avg_over_time(probe_success{job=\"isp_icmp\"}[10m])) > 0.05"
                   for   = "10m"
