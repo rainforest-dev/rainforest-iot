@@ -158,6 +158,17 @@ resource "kubernetes_config_map" "grafana_dashboard_iphone" {
   }
 }
 
+resource "kubernetes_config_map" "grafana_dashboard_tainan_nas" {
+  metadata {
+    name      = "grafana-tainan-nas"
+    namespace = var.namespace
+    labels    = { grafana_dashboard = "1" }
+  }
+  data = {
+    "tainan-nas.json" = file("${path.module}/dashboards/tainan-nas.json")
+  }
+}
+
 
 # Build the list of additional scrape job configs.
 # All scrape targets use raw IPs — K3s CoreDNS cannot resolve .local mDNS hostnames.
@@ -343,7 +354,10 @@ resource "helm_release" "prometheus_stack" {
           }
 
           # Storage configuration
-          retention = var.prometheus_retention
+          # Whichever limit is hit first applies. The size cap keeps the TSDB inside its
+          # volume: local-path neither enforces nor expands a PVC.
+          retention     = var.prometheus_retention
+          retentionSize = var.prometheus_retention_size
           storageSpec = {
             volumeClaimTemplate = {
               spec = {

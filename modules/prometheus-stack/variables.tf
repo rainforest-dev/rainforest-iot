@@ -56,7 +56,13 @@ variable "prometheus_storage_size" {
 variable "prometheus_retention" {
   description = "Prometheus data retention period"
   type        = string
-  default     = "7d"
+  default     = "30d"
+}
+
+variable "prometheus_retention_size" {
+  description = "Drop the oldest data once the TSDB reaches this size, even within prometheus_retention; keep it below prometheus_storage_size"
+  type        = string
+  default     = "9GB"
 }
 
 variable "prometheus_port" {
