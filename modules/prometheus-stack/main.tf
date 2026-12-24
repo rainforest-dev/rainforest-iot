@@ -925,8 +925,10 @@ resource "helm_release" "prometheus_stack" {
                 },
                 {
                   alert = "SiteBackupStale"
-                  expr  = "time() - backup_last_success_timestamp_seconds > 26 * 3600"
-                  for   = "30m"
+                  # One failed scrape marks the series stale, which resolved the alert and sent it again
+                  # half an hour later: the mini's node_exporter misses scrapes, mostly during Time Machine runs.
+                  expr = "time() - last_over_time(backup_last_success_timestamp_seconds[30m]) > 26 * 3600"
+                  for  = "30m"
                   labels = {
                     severity = "warning"
                   }
@@ -1074,7 +1076,7 @@ resource "helm_release" "prometheus_stack" {
               rules = [
                 {
                   alert = "MiniDiskLow"
-                  expr  = "node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=\"/System/Volumes/Data\"} < 25e9"
+                  expr  = "last_over_time(node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=\"/System/Volumes/Data\"}[30m]) < 25e9"
                   for   = "15m"
                   labels = {
                     severity = "warning"
@@ -1086,7 +1088,7 @@ resource "helm_release" "prometheus_stack" {
                 },
                 {
                   alert = "MiniDiskCritical"
-                  expr  = "node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=\"/System/Volumes/Data\"} < 15e9"
+                  expr  = "last_over_time(node_filesystem_avail_bytes{job=\"mac-mini-node\",mountpoint=\"/System/Volumes/Data\"}[30m]) < 15e9"
                   for   = "5m"
                   labels = {
                     severity = "critical"
