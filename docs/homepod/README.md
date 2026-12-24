@@ -42,7 +42,7 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   "Bambii Music") calls them. Its triggers need `from:` so restoring the switch after an HA
   restart does not start music.
   The switch follows the HomePod: `bambii_music_switch_sync_off` turns it off after 20 s without
-  Spotify started by HA, so one press starts the music again after someone stops it by hand, and
+  Spotify started by HA (counted once the start script has finished), so one press starts the music again after someone stops it by hand, and
   `bambii_music_switch_sync_on` turns it on when a dashboard runs the script directly. It stays an
   `input_boolean` with sync automations, not a template switch, because the player state does not
   say which playlist is playing: an announcement also reads as `playing` (with the last track's

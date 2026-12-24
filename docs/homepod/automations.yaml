@@ -54,6 +54,7 @@
     - platform: template
       value_template: >-
         {{ is_state('input_boolean.bambii_music', 'on')
+           and is_state('script.bambii_music_on', 'off')
            and not (is_state('media_player.bedroom_2', 'playing')
              and (state_attr('media_player.bedroom_2', 'media_content_id') or '').startswith('spotify--')) }}
       for:
@@ -79,8 +80,9 @@
     - condition: template
       value_template: >-
         {{ is_state('script.wake_alarm', 'on')
-           or not (is_state('media_player.bedroom_2', 'playing')
-             and (state_attr('media_player.bedroom_2', 'media_content_id') or '').startswith('spotify--')) }}
+           or (is_state('script.bambii_music_on', 'off')
+             and not (is_state('media_player.bedroom_2', 'playing')
+               and (state_attr('media_player.bedroom_2', 'media_content_id') or '').startswith('spotify--'))) }}
     - action: input_boolean.turn_off
       target:
         entity_id: input_boolean.bambii_music
