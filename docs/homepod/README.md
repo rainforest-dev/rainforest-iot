@@ -41,6 +41,16 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   Spotify playlist through MA. `input_boolean.bambii_music` (exposed to Google Home as
   "Bambii Music") calls them. Its triggers need `from:` so restoring the switch after an HA
   restart does not start music.
+  The switch follows the HomePod: `bambii_music_switch_sync_off` turns it off after 20 s without
+  Spotify started by HA (counted once the start script has finished), so one press starts the music again after someone stops it by hand, and
+  `bambii_music_switch_sync_on` turns it on when a dashboard runs the script directly. It stays an
+  `input_boolean` with sync automations, not a template switch, because the player state does not
+  say which playlist is playing: an announcement also reads as `playing` (with the last track's
+  id), and the wake alarm is Spotify too. `media_content_id` starts with `spotify--` for Spotify that HA
+  started, `spotify_connect://` for a phone and `builtin://` for the meditation podcast. Turning the
+  switch off stops the HomePod only when it is not playing one of the other two. Resuming by hand after
+  the switch has gone off does not turn it back on. While the player is `unavailable`
+  the switch keeps its state.
 - `automation.homepod_ti_xing_fan_ben`: disabled reminder template.
 - `script.leave_reminder_check(dry_run, buffer_minutes=10)`: reads every `calendar.*` entity for
   the next 4 hours, asks `waze_travel_time.get_travel_times` for the drive from `zone.home` to

@@ -5,20 +5,90 @@
       entity_id: input_boolean.bambii_music
       from: "off"
       to: "on"
+  condition:
+    - condition: state
+      entity_id: script.bambii_music_on
+      state: "off"
   action:
     - action: script.bambii_music_on
   mode: single
 
 - id: bambii_music_stop
   alias: "Bambii Music — Stop when switch turns off"
+  description: "Leaves the HomePod alone when something else has taken it over (meditation, Spotify Connect, the wake alarm)"
   trigger:
     - platform: state
       entity_id: input_boolean.bambii_music
       from: "on"
       to: "off"
+  condition:
+    - condition: state
+      entity_id: script.wake_alarm
+      state: "off"
+    - condition: template
+      value_template: >-
+        {{ not is_state('media_player.bedroom_2', 'playing')
+           or (state_attr('media_player.bedroom_2', 'media_content_id') or '').startswith('spotify--') }}
   action:
     - action: script.bambii_music_off
   mode: single
+
+- id: bambii_music_switch_sync_on
+  alias: "Bambii Music — Switch on when the script starts the music"
+  description: "Covers starts that skip the switch, such as the e-ink dashboard"
+  trigger:
+    - platform: state
+      entity_id: script.bambii_music_on
+      from: "off"
+      to: "on"
+  action:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.bambii_music
+  mode: single
+
+- id: bambii_music_switch_sync_off
+  alias: "Bambii Music — Switch off when the music is gone"
+  description: "Off after 20 s without HA-started Spotify on the HomePod (stopped by hand, playlist over, another source), or at once when the wake alarm takes over"
+  trigger:
+    - platform: template
+      value_template: >-
+        {{ is_state('input_boolean.bambii_music', 'on')
+           and is_state('script.bambii_music_on', 'off')
+           and states('media_player.bedroom_2') not in ['unavailable', 'unknown']
+           and not (is_state('media_player.bedroom_2', 'playing')
+             and (state_attr('media_player.bedroom_2', 'media_content_id') or '').startswith('spotify--')) }}
+      for:
+        seconds: 20
+    - platform: state
+      entity_id: script.wake_alarm
+      from: "off"
+      to: "on"
+    # A template that is already true when HA starts or automations reload never triggers
+    - platform: homeassistant
+      event: start
+      id: recheck
+    - platform: event
+      event_type: automation_reloaded
+      id: recheck
+  action:
+    - if:
+        - condition: trigger
+          id: recheck
+      then:
+        - delay:
+            seconds: 60
+    - condition: template
+      value_template: >-
+        {{ is_state('script.wake_alarm', 'on')
+           or (is_state('script.bambii_music_on', 'off')
+             and states('media_player.bedroom_2') not in ['unavailable', 'unknown']
+             and not (is_state('media_player.bedroom_2', 'playing')
+               and (state_attr('media_player.bedroom_2', 'media_content_id') or '').startswith('spotify--'))) }}
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.bambii_music
+  mode: parallel
 
 - id: homepod_reminder_template
   alias: "HomePod 提醒（範本）"
