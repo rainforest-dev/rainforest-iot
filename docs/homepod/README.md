@@ -49,7 +49,8 @@ not applied by Terraform. The YAML files next to this README are copies of what 
   id), and the wake alarm is Spotify too. `media_content_id` starts with `spotify--` for Spotify that HA
   started, `spotify_connect://` for a phone and `builtin://` for the meditation podcast. Turning the
   switch off stops the HomePod only when it is not playing one of the other two. Resuming by hand after
-  the switch has gone off does not turn it back on.
+  the switch has gone off does not turn it back on. While the player is `unavailable`
+  the switch keeps its state.
 - `automation.homepod_ti_xing_fan_ben`: disabled reminder template.
 - `script.leave_reminder_check(dry_run, buffer_minutes=10)`: reads every `calendar.*` entity for
   the next 4 hours, asks `waze_travel_time.get_travel_times` for the drive from `zone.home` to
