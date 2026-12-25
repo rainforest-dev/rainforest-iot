@@ -50,7 +50,8 @@ configs/homeassistant
 configs/teleport/data
 data
 .DS_Store
-# Local Claude Code state stays out; the shared review agents are tracked.
+# Local Claude Code state stays out; the shared review agents and merge policy are tracked.
 .claude/*
 !.claude/agents/
+!.claude/review/
 .worktrees/
