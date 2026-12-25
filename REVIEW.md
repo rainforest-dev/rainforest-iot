@@ -24,6 +24,40 @@ subagents before it opens a PR.
 remote way back, data loss, a new exposure, or a secret in the repo.
 `🟡 optional`: everything else.
 
+## Human needed
+
+Every summary carries `<!-- claude-review-human-needed: yes|no -->` and a one-line
+`<!-- claude-review-reason: ... -->`. Answer `yes` when any of these holds, and `no` only when
+none does:
+
+- applying it can delete or lose data: a Docker volume, a database, a PVC or a backup
+  removed, or a stateful resource destroyed or replaced;
+- it opens a new way in from outside: a new port, hostname or route reachable from the
+  internet or another network, or authentication removed or loosened on an existing one;
+- it changes the review rules themselves: this file, `.claude/agents/review-*.md`, the
+  `Claude Review` workflow, or which checks a merge requires;
+- it changes what agents are told to do: `AGENTS.md`, `CLAUDE.md`, or a skill;
+- you cannot tell whether one of these holds.
+
+An ordinary Terraform, Ansible, infrastructure or CI change is `no`: the review covers it,
+and the owner still runs the apply.
+
+## Merging
+
+An agent may merge a PR without asking the owner when all of these hold on the PR's
+current head:
+
+- every CI check is green;
+- Claude Review reports no blocking finding;
+- its verdict is `claude-review-human-needed: no`, and `claude-review-head` names that commit.
+
+On `yes`, or when there is no verdict, leave the PR open and tell the owner the reason. A
+`yes` does not fail the `Claude Review` check, so do not turn on GitHub auto-merge before
+reading the verdict. A loop PR (head branch `loop/`) is merged only by the owner or by the
+loop's dispatcher under its own gates.
+
+Merging is not applying: only the owner runs `terraform apply`.
+
 ## Not worth a comment
 
 `terraform fmt` and YAML style, and anything in code the PR did not change.
