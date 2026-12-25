@@ -31,6 +31,10 @@ remote way back, data loss, a new exposure, or a secret in the repo.
 and when an agent may merge it. It is shared by every repo and rendered by
 `scripts/sync-review-agents.py` in the vault; edit the source, never the copy.
 
+The branch rule on `main` requires `Claude Review`. Renaming a required check, or changing when it
+runs, changes what a merge requires. GitHub does not require the other checks, but the merge policy
+still wants them green.
+
 Here, "delete or lose data" includes removing a Docker volume or a PVC on the Pi, and "a new way
 in" includes a port reachable from another network or VLAN.
 
