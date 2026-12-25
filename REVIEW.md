@@ -10,6 +10,7 @@ subagents before it opens a PR.
 | `review-correctness` | anything | Does the change do what it says without breaking what it touches? |
 | `review-blast-radius` | `ansible/**`, `modules/**`, `*.tf`, `configs/**` | If this goes wrong on the one Pi, what breaks in the house, and can the owner get back in remotely? |
 | `review-exposure` | `ansible/**`, `modules/**`, `*.tf`, `configs/**`, any docs or example file | Can anyone reach something new? Does a secret or home-network detail land in this public repo? |
+| `review-spec` | a head branch starting with `loop/` | Does it meet the task's acceptance criteria, and are its claims backed? |
 
 ## Rules reviewers cite
 
@@ -24,39 +25,18 @@ subagents before it opens a PR.
 remote way back, data loss, a new exposure, or a secret in the repo.
 `🟡 optional`: everything else.
 
-## Human needed
+## Merging and when the owner is needed
 
-Every summary carries `<!-- claude-review-human-needed: yes|no -->` and a one-line
-`<!-- claude-review-reason: ... -->`. Answer `yes` when any of these holds, and `no` only when
-none does:
+[.claude/review/merge-policy.md](.claude/review/merge-policy.md) says when a PR needs the owner
+and when an agent may merge it. It is shared by every repo and rendered by
+`scripts/sync-review-agents.py` in the vault; edit the source, never the copy.
 
-- applying it can delete or lose data: a Docker volume, a database, a PVC or a backup
-  removed, or a stateful resource destroyed or replaced;
-- it opens a new way in from outside: a new port, hostname or route reachable from the
-  internet or another network, or authentication removed or loosened on an existing one;
-- it changes the review rules themselves: this file, `.claude/agents/review-*.md`, the
-  `Claude Review` workflow, or which checks a merge requires;
-- it changes what agents are told to do: `AGENTS.md`, `CLAUDE.md`, or a skill;
-- you cannot tell whether one of these holds.
+Here, "delete or lose data" includes removing a Docker volume or a PVC on the Pi, and "a new way
+in" includes a port reachable from another network or VLAN.
 
-An ordinary Terraform, Ansible, infrastructure or CI change is `no`: the review covers it,
-and the owner still runs the apply.
+### Also needs the owner
 
-## Merging
-
-An agent may merge a PR without asking the owner when all of these hold on the PR's
-current head:
-
-- every CI check is green;
-- Claude Review reports no blocking finding;
-- its verdict is `claude-review-human-needed: no`, and `claude-review-head` names that commit.
-
-On `yes`, or when there is no verdict, leave the PR open and tell the owner the reason. A
-`yes` does not fail the `Claude Review` check, so do not turn on GitHub auto-merge before
-reading the verdict. A loop PR (head branch `loop/`) is merged only by the owner or by the
-loop's dispatcher under its own gates.
-
-Merging is not applying: only the owner runs `terraform apply`.
+Nothing beyond the policy.
 
 ## Not worth a comment
 
