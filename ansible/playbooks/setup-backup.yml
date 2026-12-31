@@ -108,7 +108,8 @@
           set -euo pipefail
           docker exec homelab-crowdsec cscli hub update
           docker exec homelab-crowdsec cscli hub upgrade
-          docker kill --signal HUP homelab-crowdsec
+          # docker kill marks the container as manually stopped, so unless-stopped skips it at boot
+          docker exec homelab-crowdsec kill -HUP 1
           echo "$(date): CrowdSec hub updated" >> /var/log/crowdsec-hub-update.log
 
     - name: Create CrowdSec update systemd service unit
