@@ -1,0 +1,19 @@
+- id: eink_bedroom_hourly_refresh
+  alias: Bedroom e-ink - hourly refresh
+  description: Wake the Boox Note Max on the hour and reopen the eink-bedroom dashboard, so the
+    last frame it shows before sleeping is at most an hour old
+  trigger:
+  - platform: time_pattern
+    minutes: 0
+  action:
+  - action: notify.mobile_app_notemax
+    data:
+      message: command_screen_on
+  - delay:
+      seconds: 5
+  - action: notify.mobile_app_notemax
+    data:
+      message: command_webview
+      data:
+        command: /eink-bedroom/home
+  mode: single
