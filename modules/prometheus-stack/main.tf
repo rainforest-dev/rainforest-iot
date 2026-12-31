@@ -301,7 +301,7 @@ locals {
   # something is broken and silent.
   paging_matchers = [
     ["severity=\"critical\""],
-    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|TimeMachineUnreadable|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow\""],
+    ["alertname=~\"SystemdUnitFailed|CrowdSecAcquisitionStalled|RemoteSiteHostDown|SiteBackupStale|SiteBackupMissing|TimeMachineUnreadable|VeleroBackupStale|VeleroBackupMissing|TainanACDryTooLong|TainanHAMetricsMissing|MiniDiskLow|HomelabVolumeLow|ModelPriceCheckStopped|ModelPriceCheckMissing\""],
   ]
 }
 
@@ -887,6 +887,66 @@ resource "helm_release" "prometheus_stack" {
                   annotations = {
                     summary     = "{{ $labels.instance }} download below 50 Mbps for 7 h"
                     description = "No speed test from {{ $labels.instance }} in the last 7 hours reached 50 Mbps (best {{ $value | humanize }}bps); if only the Pi is slow, its Wi-Fi link is likely stuck, so reconnect wlan0"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+
+        # The gauges come from scripts/usage/price_check.py in the Obsidian vault, sent by the hourly
+        # usage job through Alloy. They are pushed every few minutes, so the range bridges missed runs.
+        model-price-rules = {
+          groups = [
+            {
+              name = "model-prices"
+              rules = [
+                {
+                  alert = "ModelUnpriced"
+                  expr  = "last_over_time(loop_model_unpriced[1h]) == 1"
+                  for   = "15m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No price for {{ $labels.model }}"
+                    description = "{{ $labels.machine }} used {{ $labels.model }} in the last 7 days, and model-rates.json has no row for it, so its cost is a guess"
+                  }
+                },
+                {
+                  alert = "ModelPriceDiffers"
+                  expr  = "last_over_time(loop_model_price_differs[1h]) == 1"
+                  for   = "15m"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Price of {{ $labels.model }} differs from LiteLLM"
+                    description = "Check the vendor's price page, then correct model-rates.json or list LiteLLM's row as wrong in price_check.py"
+                  }
+                },
+                {
+                  alert = "ModelPriceCheckStopped"
+                  expr  = "time() - last_over_time(loop_price_check_last_success_seconds[1h]) > 8 * 86400"
+                  for   = "1h"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "Weekly model price check stopped on {{ $labels.machine }}"
+                    description = "It last succeeded {{ $value | humanizeDuration }} ago; the error is in price-check.json in the usage directory"
+                  }
+                },
+                {
+                  alert = "ModelPriceCheckMissing"
+                  expr  = "absent_over_time(loop_price_check_last_success_seconds[1d])"
+                  for   = "1h"
+                  labels = {
+                    severity = "warning"
+                  }
+                  annotations = {
+                    summary     = "No model price check metric for a day"
+                    description = "The hourly usage job on the Mac mini stopped, cannot reach the collector, or its weekly check has never succeeded"
                   }
                 }
               ]
